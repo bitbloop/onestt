@@ -19,4 +19,4 @@ av>=11
 # The thread count Whisper decodes on: the CPUs the process may run on, up to the
 # physical cores. The standard library counts no physical cores and, on 3.12, reads no
 # affinity on Windows. Measured at 7.2.2.
-psutil>=7,<8
+psutil>=7.2.2,<8
