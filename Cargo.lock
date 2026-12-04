@@ -1909,7 +1909,7 @@ version = "1.0.0"
 dependencies = [
  "audio_core",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "figment",
  "futures-util",
