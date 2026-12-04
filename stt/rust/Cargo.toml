@@ -82,7 +82,7 @@ cli = ["host", "listen", "dep:clap"]
 # `tests/published_promises.rs` parses the root manifest and `Cargo.lock` as TOML, since a
 # text match would read comments and `dependencies` arrays too. 0.8 is the version
 # `figment` already resolves; `toml` 1.x would be a second copy in the lock.
-toml = "0.8"
+toml = "1.1"
 
 [[bin]]
 name = "stt_server"
