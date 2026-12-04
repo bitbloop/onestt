@@ -1,0 +1,47 @@
+# The licence check over `deny.toml`. A workflow of its own because path filters belong to
+# a trigger, and this question changes only with a manifest, the lock or `deny.toml`.
+# Notices coverage is a test in `ci.yml`; `THIRD_PARTY_NOTICES.md` says which check holds
+# which part.
+
+name: Licences
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'deny.toml'
+      - '.github/workflows/deny.yml'
+  pull_request:
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'deny.toml'
+      - '.github/workflows/deny.yml'
+  # A dependency's licence can change without this repository changing.
+  workflow_dispatch:
+
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    name: cargo-deny
+    # A Docker action, so Linux; a licence does not depend on the runner.
+    runs-on: ubuntu-latest
+    steps:
+      # No step pushes, so the token is not left in `.git/config`.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Passes with the two warnings `deny.toml` explains, `no-license-field` and
+      # `duplicate`. The image ships its own cargo-deny and toolchain, so a failure naming
+      # neither a licence nor a ban is image drift: pin `rust-version:`, do not widen the
+      # allow-list.
+      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+        with:
+          command: check
+          command-arguments: bans licenses sources

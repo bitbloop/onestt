@@ -1,0 +1,22 @@
+# What the STT worker (python/worker_stt.py) needs, installed into the interpreter
+# `python_exe` in stt_server.toml names. An application that talks to the server
+# installs none of this.
+#
+#   <that interpreter> -m pip install -r stt/requirements.txt
+
+# Pinned: the CPU placement check and the compute-type table in
+# python/stt_worker/transcriber.py were verified against 1.2.1. It brings CTranslate2,
+# tokenizers and onnxruntime, and no torch.
+faster-whisper==1.2.1
+
+# The worker pipe carries float32 PCM.
+numpy>=1.24,<3
+
+# The resample to 16 kHz, through libswresample as faster-whisper's decode_audio does.
+# faster-whisper 1.2.1 already depends on it with this specifier.
+av>=11
+
+# The thread count Whisper decodes on: the CPUs the process may run on, up to the
+# physical cores. The standard library counts no physical cores and, on 3.12, reads no
+# affinity on Windows. Measured at 7.2.2.
+psutil>=7,<8

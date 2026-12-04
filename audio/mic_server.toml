@@ -1,0 +1,32 @@
+# Host configuration for mic_server, read through rust/src/host.rs.
+#
+# Looked up in order: the path in MIC_SERVER_CONFIG, the copy in the module the running
+# executable lives under, then this file name beside the executable; never in the working
+# directory. Every key is also an environment variable, MIC_SERVER__ plus the key path:
+# MIC_SERVER__PORT=41782, MIC_SERVER__DEVICE=Headset,
+# MIC_SERVER__AUDIO__VAD_SILENCE_MS=2300.
+#
+# The [audio] defaults and their reasons are AudioConfig::default in rust/src/config.rs;
+# uncomment a line only to override it.
+
+# Why 41772: docs/history.md, section "Port 41772, after 8772 was taken (2026-09-05)".
+host = "127.0.0.1"
+port = 41772
+
+# The input device, by the name `list_devices` reports; empty is the system default. The
+# first subscriber can name one, and a `set_device` frame changes it at runtime.
+# device = ""
+
+[audio]
+# One speaker who pauses mid-sentence needed 2300: a tuning for a person, so an example
+# here and not the default (docs/history.md, section "`vad_silence_ms`: 1500 in the
+# module, 2300 on one desk"). Raise it if speech is split into two segments, a segment
+# being an utterance, or a piece of a long one, as the socket carries it.
+# vad_silence_ms = 2300
+
+# sample_rate = 16000
+# mic_chunk_samples = 512
+# min_audio_samples = 1600
+# preroll_frames = 25
+# vad_min_speech_ms = 300
+# vad_speech_threshold = 0.5

@@ -1,0 +1,21 @@
+# Each crate sits in `<module>/rust/` because two modules have a Python half beside it.
+# The console guardrail in `server_core/rust/src/spawn.rs` scans exactly these members.
+[workspace]
+resolver = "3"
+members = [
+    "server_core/rust",
+    "worker_core/rust",
+    "stt/rust",
+    "audio/rust",
+]
+
+[workspace.package]
+edition = "2024"
+# Let-chains (`if let … && …`) stabilised in 1.88, so an older toolchain reports the
+# version instead of a syntax error.
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/bitbloop/onestt"
+# The crates depend on each other by `path`, which a registry does not accept.
+# `allow-wildcard-paths` in `deny.toml` holds only for a crate that is not published.
+publish = false

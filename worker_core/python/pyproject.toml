@@ -1,0 +1,48 @@
+# `worker_proto` as an installable distribution, `worker-proto`.
+#
+# The host, the Rust process that spawns a worker, puts `worker_core/python` on
+# `PYTHONPATH` as a sibling of the module directory (`worker_envs` in
+# `stt/rust/src/host.rs`); installed, the module is on `sys.path` for an interpreter not
+# started from a checkout.
+#
+# Nothing goes to PyPI, for the reason the root `Cargo.toml` gives for crates.io.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "worker-proto"
+version = "1.0.0"
+description = "The JSON-line protocol a Rust host and a Python worker speak: the hello handshake, one verdict per request (the done line that ends each answer, carrying ok), and a stdout that stays the protocol channel."
+# Inline, because hatchling refuses a readme outside the project directory and the
+# module's manual is one level up.
+readme = { content-type = "text/markdown", text = """
+The JSON-line protocol a Rust host and a Python worker speak: the `hello` handshake, one
+verdict per request (the `done` line that ends each answer, carrying `ok`), and a stdout
+kept clear so it stays the protocol channel.
+
+Part of [onestt](https://github.com/bitbloop/onestt) — `worker_core/README.md` there is
+the manual.
+""" }
+license = "MIT"
+# 3.12 is what CI runs and what `stt/requirements.txt` was resolved against. No lower
+# version has been run.
+requires-python = ">=3.12"
+keywords = ["worker", "subprocess", "ipc", "json-lines", "protocol"]
+
+# Standard library only: every worker imports this module before any model, so a
+# dependency here would load into every worker process.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/bitbloop/onestt"
+Repository = "https://github.com/bitbloop/onestt"
+
+# One module and no package directory: `worker_core/python/` is the import root the host
+# names.
+[tool.hatch.build.targets.wheel]
+include = ["worker_proto.py"]
+
+[tool.hatch.build.targets.sdist]
+include = ["worker_proto.py", "test_worker_proto.py", "pyproject.toml"]

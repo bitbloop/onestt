@@ -1,0 +1,56 @@
+name: Feature request
+description: Something this tree cannot do that you want it to.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Several things this project does not do are decisions with a measurement behind
+        each; `CONTRIBUTING.md`, section *What not to undo*, is the list. Asking for one of
+        them anyway is fine: say why the measurement does not apply to your case.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What you want to do and cannot
+      description: The task, not the implementation. What are you trying to get the machine to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do instead today
+      description: The workaround, if there is one, and what it costs.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which surface would carry it
+      options:
+        - stt_server (the transcription server)
+        - mic_server (the microphone server)
+        - stt_mcp (the MCP server)
+        - onestt (the command line)
+        - stt_core or audio_core (the libraries)
+        - the Python worker or a new one
+        - the build, the tests or CI
+        - not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: shape
+    attributes:
+      label: What it would look like
+      description: A frame, a config key, a function signature, a command line — whatever the shape of it is. Optional.
+
+  - type: checkboxes
+    id: gate
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have read `CONTRIBUTING.md`, section *What not to undo*, and either this is not one of those decisions or I have said above why the measurement behind it does not apply here.
+          required: true

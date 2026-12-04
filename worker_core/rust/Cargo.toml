@@ -1,0 +1,34 @@
+[package]
+# Qualified with the repository's name: `worker_core` is a role another tree can ship a
+# crate for too, and one consumer can link both.
+name = "onestt_worker_core"
+version = "1.0.0"
+description = "The Python-subprocess layer: a JSON-lines pipe, bounded reads and crash recovery."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+readme = "../README.md"
+
+[lib]
+# The plain name, so `use worker_core::` reads the same in this crate's tests and in every
+# consumer.
+name = "worker_core"
+
+[dependencies]
+# `hide_console` only: one `CREATE_NO_WINDOW` definition for every child this tree starts.
+server_core = { package = "onestt_server_core", path = "../../server_core/rust" }
+
+# The subprocess (`tokio::process`), the line reader and the read timeout.
+tokio = { version = "1", features = ["full"] }
+
+# The worker protocol is JSON lines both ways.
+serde_json = "1"
+
+# WorkerError
+thiserror = "2"
+
+# Worker lifecycle and IPC logging. The consumer installs the subscriber.
+tracing = "0.1"

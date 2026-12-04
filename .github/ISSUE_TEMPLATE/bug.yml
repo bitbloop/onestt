@@ -1,0 +1,101 @@
+name: Bug report
+description: Something in this tree does not do what it says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A security issue does not go here — `SECURITY.md` has the private route.
+
+        A document in this repository disagreeing with the behaviour is a bug, and this is
+        the right place for it: the READMEs and `docs/protocol.md` are all meant to be true.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran and what it did. Paste the command and its output rather than describing them.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+      description: If a document in the tree says otherwise, name it.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which surface
+      options:
+        - stt_server (the transcription server)
+        - mic_server (the microphone server)
+        - stt_mcp (the MCP server)
+        - onestt (the command line)
+        - stt_core or audio_core (the libraries)
+        - the Python worker
+        - the build, the tests or CI
+        - something else
+    validations:
+      required: true
+
+  - type: input
+    id: interpreter
+    attributes:
+      label: The interpreter the STT server was told to spawn
+      description: |
+        `python_exe` in `stt/stt_server.toml`, or `STT_SERVER__PYTHON_EXE`. The server
+        refuses to start without one, so if the answer is "nothing" say that: it is often
+        the whole bug.
+      placeholder: /home/you/.venvs/stt/bin/python — or "nothing set"
+    validations:
+      required: true
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: The output of these, or as many of them as apply.
+      value: |
+        $ rustc --version
+        $ python --version
+        $ <that interpreter> -m pip show faster-whisper | head -2
+        $ git rev-parse --short HEAD
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS and version, and the input device if the microphone was involved.
+      placeholder: Windows 11 / Ubuntu 24.04, USB headset
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Each binary logs the bring-up (a server's start, and in `stt_server` its worker
+        and model) at the level `RUST_LOG` names, `RUST_LOG=info` where it names none:
+        `onestt` and `stt_mcp` on stderr, `stt_server` and `mic_server` on stdout. A server
+        another process auto-started writes `stt_server.log` or `mic_server.log` in the
+        state directory (`README.md`, section *State on disk*).
+      render: shell
+
+  - type: checkboxes
+    id: gate
+    attributes:
+      label: Before submitting
+      options:
+        - label: This is not a security issue (those go through `SECURITY.md`).
+          required: true
+        - label: I have read `CONTRIBUTING.md`, section *What not to undo*, and this is not one of those decisions working as intended.
+          required: true

@@ -1,0 +1,105 @@
+[package]
+name = "stt_core"
+version = "1.0.0"
+description = "Speech to text over a faster-whisper worker: a singleton server, a client and an MCP binary."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+readme = "../README.md"
+
+[dependencies]
+# The Python worker subprocess; what a request and a reply say is this crate's
+# (`src/pipeline.rs`).
+worker_core = { package = "onestt_worker_core", path = "../../worker_core/rust" }
+
+# Not optional: `SERVER_ID` is this module's identity, and the `host` and `client`
+# features both derive their address from it.
+server_core = { package = "onestt_server_core", path = "../../server_core/rust" }
+
+# The worker's pipe and its read timeout run on tokio.
+tokio = { version = "1", features = ["full"] }
+
+# Not optional: `protocol` is the vocabulary `host` and `client` are both written in.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The consumer installs the subscriber.
+tracing = "0.1"
+
+# PCM travels base64-encoded inside the JSON worker protocol.
+base64 = "0.22"
+
+# ── `host` feature: what a process owning an STT worker needs ───────────────
+# Optional, so a library consumer with its own configuration and worker lifetime links
+# none of it.
+figment = { version = "0.10", features = ["toml", "env"], optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+
+# ── `server` feature only ────────────────────────────────────────────────────
+# Optional, so a consumer that embeds the pipeline in its own server builds no second
+# web stack.
+axum = { version = "0.8", features = ["ws"], optional = true }
+futures-util = { version = "0.3", optional = true }
+
+# ── `client` feature: talking to the server instead of being one ────────────
+# Same major as `audio_core`'s client, so the two clients share one copy; axum's `ws`
+# brings its own.
+tokio-tungstenite = { version = "0.26", optional = true }
+
+# ── `mcp` feature only ───────────────────────────────────────────────────────
+# `schemars` 1.x is what rmcp 3.x derives tool parameter schemas with.
+rmcp = { version = "3", features = ["server", "macros", "transport-io"], optional = true }
+schemars = { version = "1", optional = true }
+
+# ── `cli` feature only ───────────────────────────────────────────────────────
+# Without `color`, `suggestions` and `wrap_help`, so `anstream`, `strsim` and
+# `terminal_size` stay out of the roster in `THIRD_PARTY_NOTICES.md`.
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context"], optional = true }
+
+# `default-features = false` turns off `capture`, so cpal, ringbuf and the Silero VAD are
+# compiled into nothing here; `mic_server` is the one process that holds the device.
+# `host` reads `mic_server.toml` and `MIC_SERVER__*`, as the server itself does.
+audio_core = { path = "../../audio/rust", default-features = false, features = ["client", "host"], optional = true }
+
+[features]
+# All off by default: the library is the product, and the binaries are its consumers.
+host = ["dep:figment", "dep:tracing-subscriber"]
+server = ["host", "dep:axum", "dep:futures-util"]
+client = ["dep:tokio-tungstenite", "dep:futures-util"]
+# `src/listen.rs`. One route to `audio_core` for `mcp` and `cli`, so one place sets
+# `default-features = false`, and `cli` listens without linking `rmcp` and `schemars`.
+listen = ["client", "dep:audio_core"]
+# `stt_mcp` loads no model, so every MCP session on a machine shares one worker. `host` is
+# for `stt_server.toml` and the module layout.
+mcp = ["host", "listen", "dep:rmcp", "dep:schemars"]
+# `onestt`: the same `host` and `listen` as `mcp`, plus an argument parser.
+cli = ["host", "listen", "dep:clap"]
+
+[dev-dependencies]
+# `tests/published_promises.rs` parses the root manifest and `Cargo.lock` as TOML, since a
+# text match would read comments and `dependencies` arrays too. 0.8 is the version
+# `figment` already resolves; `toml` 1.x would be a second copy in the lock.
+toml = "0.8"
+
+[[bin]]
+name = "stt_server"
+path = "src/bin/stt_server.rs"
+required-features = ["server"]
+
+[[bin]]
+name = "stt_mcp"
+path = "src/bin/stt_mcp.rs"
+required-features = ["mcp"]
+
+[[bin]]
+name = "onestt"
+path = "src/bin/onestt.rs"
+required-features = ["cli"]
+
+# An example and not a test: it starts a real server and loads a real model.
+[[example]]
+name = "live_client"
+required-features = ["client"]

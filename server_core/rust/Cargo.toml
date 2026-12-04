@@ -1,0 +1,48 @@
+[package]
+# Qualified with the repository's name: `server_core` is a role another tree can ship a
+# crate for too, and one consumer can link both.
+name = "onestt_server_core"
+version = "1.0.0"
+description = "Server identity, module probing, singleton bring-up and console-free child spawning."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+readme = "../README.md"
+
+[lib]
+# The library keeps the plain name, so `use server_core::` reads the same in this crate's
+# tests and in every consumer.
+name = "server_core"
+
+[dependencies]
+# The probe, the spawn and the signal handlers.
+tokio = { version = "1", features = ["full"] }
+
+# Bring-up (the probe, the start under `start.lock`, the wait) and shutdown logging. The
+# consumer installs the subscriber.
+tracing = "0.1"
+
+# The protocols in this tree are JSON, and `timing` stamps the STT socket's replies.
+serde_json = "1"
+
+# `start.lock`, an OS file lock the kernel releases when its holder dies: the one-starter
+# rule of ../README.md, "The two rules this crate exists to hold".
+fs4 = { version = "0.13", features = ["sync"] }
+
+# The module probe's owner check: the effective uid an entry's owner is compared with.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The module probe's owner check: an entry's owner SID, read off its security descriptor,
+# and the user in this process's token. The bring-up: the inherit flag cleared on the
+# client's standard handles before a server is spawned.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Threading",
+] }

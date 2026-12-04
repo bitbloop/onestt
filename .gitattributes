@@ -1,0 +1,14 @@
+# LF in the repo and LF on checkout, on every machine.
+#
+# Not cosmetic: with a global core.autocrlf=true a fresh clone gets CRLF working-tree
+# files while the blobs stay LF, and a test that hashes or regexes a rendered line then
+# fails against source byte-identical to what passed elsewhere — a red that reproduces on
+# one contributor's machine and nowhere else. It has happened, which is why the checkout
+# rule is stated here rather than left to whatever the cloning machine is configured for.
+* text=auto eol=lf
+
+# Audio is audio: a WAV fixture or a recording is bytes, and a line-ending rewrite through
+# one is silent corruption rather than a diff.
+*.mp3 binary
+*.m4a binary
+*.wav binary

@@ -1,0 +1,128 @@
+# One archive per platform for a `v*` tag, attached to the GitHub release. The four
+# binaries ship together: `onestt` with no `stt_server` beside it exits 3 on a cold
+# machine, and `stt_mcp` is a client of both sockets. docs/release.md has the contents and
+# what a tag leaves to a person.
+#
+# Staged by `run:` lines, with only the upload an action: the binaries come from two
+# packages with different features, and `DirectML.dll` is build output (docs/release.md,
+# section Why the archive is written by hand and not by an action).
+#
+# Every `run:` line was run outside a runner with `GITHUB_REF_NAME` and `RUNNER_OS` set by
+# hand: the Windows leg on Windows before this file was written, the Linux leg in an
+# ubuntu:24.04 container on 2026-11-07. The builds' `--locked` was run on Linux alone
+# (docs/release.md, section The local equivalent of every `run:` line).
+
+name: Release
+
+on:
+  push:
+    # Version tags only, such as `v1.0.0` or `v1.1.0-rc.1`.
+    tags:
+      - 'v[0-9]+.*'
+
+# The default token is read-only on a public repository; this writes release assets.
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  archive:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # A failed Windows archive does not withhold the Linux one.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    defaults:
+      run:
+        # One shell for both legs; Git Bash is on the Windows runner, and the local runs
+        # used it too.
+        shell: bash
+
+    steps:
+      # The token can write, and the build scripts run after this step, so it is not left
+      # in `.git/config`; the upload takes it as its own input.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # `audio_core`'s `server` implies `capture`, so the Linux `mic_server` links ALSA.
+      - name: ALSA headers for cpal
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev
+
+      # The host triple names the archive. No Python: nothing here runs a test.
+      - name: Toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          rustc -vV | sed -n 's/^host: //p'
+
+      # `--manifest-path` because `--features` at the virtual root applies to every member,
+      # so that build pulls `cpal` in through `audio_core`. Two builds keep `audio_core`'s
+      # `capture` out of the `audio_core` `stt_core` links.
+      # `--locked` so the shipped graph is the one `deny.toml` and the notices test read: a
+      # stale lock fails here instead of being re-resolved.
+      - name: Build stt_server, stt_mcp and onestt
+        run: cargo build --release --locked --features server,mcp,cli --manifest-path stt/rust/Cargo.toml
+
+      - name: Build mic_server
+        run: cargo build --release --locked --features server --bin mic_server --manifest-path audio/rust/Cargo.toml
+
+      # On Windows `ort` leaves `DirectML.dll`, staged below; on Linux nothing
+      # (docs/release.md, section What the Linux archive needs). A shared object here
+      # needs a staging line.
+      - name: What the build left in target/release
+        run: ls -l target/release | grep -v '\.d$' | grep -v '\.pdb$'
+
+      # The leading directory is named after the archive, so unpacking leaves one
+      # directory.
+      - name: Stage the archive
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          STAGE_DIR="onestt-${tag}-${target}"
+          ext=""
+          [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
+          mkdir -p "$STAGE_DIR"
+          for b in stt_server stt_mcp onestt mic_server; do
+            cp "target/release/${b}${ext}" "$STAGE_DIR/"
+          done
+          # `mic_server.exe` imports DirectML at load time, and the System32 copy is
+          # another version (docs/history.md, section Gotchas).
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp target/release/DirectML.dll "$STAGE_DIR/"
+          fi
+          cp LICENSE README.md THIRD_PARTY_NOTICES.md "$STAGE_DIR/"
+          ls -l "$STAGE_DIR"
+          echo "STAGE_DIR=$STAGE_DIR" >> "$GITHUB_ENV"
+
+      # `Compress-Archive` is on the runner and on the machine the local runs used;
+      # `sha256sum` is in Git Bash and coreutils.
+      - name: Pack and checksum
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            ARCHIVE="${STAGE_DIR}.zip"
+            powershell -NoProfile -Command "Compress-Archive -Path '${STAGE_DIR}' -DestinationPath '${ARCHIVE}' -CompressionLevel Optimal"
+          else
+            ARCHIVE="${STAGE_DIR}.tar.gz"
+            tar czf "$ARCHIVE" "$STAGE_DIR"
+          fi
+          sha256sum "$ARCHIVE" > "${ARCHIVE}.sha256"
+          cat "${ARCHIVE}.sha256"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      # Creates the release, or updates it if the other leg already did. Each leg's file
+      # names carry its target, which is what makes `fail-fast: false` safe.
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            ${{ env.ARCHIVE }}
+            ${{ env.ARCHIVE }}.sha256
+          fail_on_unmatched_files: true

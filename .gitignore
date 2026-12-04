@@ -1,0 +1,41 @@
+# Rust build output. The workspace builds into one `target/` at the root. The ONNX
+# Runtime library links statically into `mic_server`; on Windows `ort` places
+# `DirectML.dll` there beside the binaries, the copy `mic_server.exe` loads where it is
+# built. Not anchored, so a `target/` inside a crate directory is ignored too: per-crate
+# builds once left 4.7 GB of those.
+target/
+
+# The release archive and its staging directory, `onestt-v1.0.0-<target>/` and its `.zip`
+# or `.tar.gz`, which `release.yml` and its local equivalent in `docs/release.md` create
+# at the root. Anchored: no tracked path starts with this prefix.
+/onestt-v*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+
+# Server state (`start.lock` and the logs) when STT_STATE_DIR or MIC_STATE_DIR points
+# at `.states`.
+.states/
+
+# Recordings a live probe wrote. The tree ships no audio.
+*.wav
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+Thumbs.db
+.DS_Store
+
+# Claude / AI tooling
+.claude/
+
+# Project-scoped MCP registration. It names absolute paths to one machine's binaries and
+# interpreter; stt/README.md documents the shape.
+.mcp.json

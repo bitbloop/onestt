@@ -1,0 +1,53 @@
+# The STT worker as an installable distribution, `stt-worker`, for an interpreter not
+# started from a checkout; from one, the host, the Rust process that spawns the worker,
+# puts `stt/python` and `worker_core/python` on `PYTHONPATH`. It depends on
+# `worker-proto`, and `worker-proto` on nothing.
+#
+# The dependency list is `stt/requirements.txt`'s, which carries the reason for each pin;
+# `test_packaging.py` fails when the two differ. Nothing goes to PyPI, for the reason the
+# root `Cargo.toml` gives for crates.io.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stt-worker"
+version = "1.0.0"
+description = "The Python half of a speech-to-text server: faster-whisper on the CPU, the gating rules, and the worker that answers the JSON-line protocol."
+# Inline, because hatchling refuses a readme outside the project directory and the
+# module's manual is one level up.
+readme = { content-type = "text/markdown", text = """
+The Python half of a speech-to-text server: faster-whisper on the CPU, the gating rules
+that decide what counts as something said, and the worker that answers the JSON-line
+protocol.
+
+Part of [onestt](https://github.com/bitbloop/onestt), where `stt/README.md` is the
+manual.
+""" }
+license = "MIT"
+# 3.12 is what CI runs and what `stt/requirements.txt` was resolved against.
+requires-python = ">=3.12"
+keywords = ["stt", "speech-to-text", "whisper", "faster-whisper", "worker"]
+
+# No extras and no `device`: one backend, faster-whisper on the CPU.
+dependencies = [
+    "worker-proto==1.0.0",
+    "faster-whisper==1.2.1",
+    "numpy>=1.24,<3",
+    "av>=11",
+    "psutil>=7,<8",
+]
+
+[project.urls]
+Homepage = "https://github.com/bitbloop/onestt"
+Repository = "https://github.com/bitbloop/onestt"
+
+# The script and the package in one `include`: with `packages = ["stt_worker"]` and the
+# script in a second key, hatchling built a wheel without the script and said nothing
+# (measured).
+[tool.hatch.build.targets.wheel]
+include = ["stt_worker", "worker_stt.py"]
+
+[tool.hatch.build.targets.sdist]
+include = ["stt_worker", "worker_stt.py", "test_worker_stt.py", "test_packaging.py", "conftest.py", "pyproject.toml"]

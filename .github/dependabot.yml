@@ -1,0 +1,47 @@
+# Monthly: security updates arrive regardless, and a weekly queue on a lock of about three
+# hundred entries, with one maintainer, goes unread. `fix` is this repository's prefix
+# (CONTRIBUTING.md, section Commits).
+#
+# A cargo bump meets `deny.yml` and `the_notices_file_names_every_crate_in_the_lock`, so a
+# new transitive dependency stays red until `THIRD_PARTY_NOTICES.md` names it.
+
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "fix"
+    groups:
+      # A major bump comes on its own, because that is the one that needs reading.
+      cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "fix"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: "pip"
+    directory: "/stt"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "fix"
+    ignore:
+      # Pinned: the CPU placement and the compute-type table in
+      # stt/python/stt_worker/transcriber.py were verified against 1.2.1, and a bot cannot
+      # tell whether a transcript got worse.
+      - dependency-name: "faster-whisper"
+
+  # No entry for `worker_core/python`: it is standard library only.

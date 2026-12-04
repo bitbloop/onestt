@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>onestt — local speech-to-text with one shared microphone and model</title>
+<meta name="description" content="Your coding agent or script asks about a recording or the microphone, and gets the transcription. Commands and agent tools return only the text. Raw audio is available only to programs connected to the local microphone server. The audio never leaves your computer.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="onestt — local speech-to-text with one shared microphone and model">
+<meta property="og:description" content="Your coding agent or script asks about a recording or the microphone, and gets the transcription. Commands and agent tools return only the text. Raw audio is available only to programs connected to the local microphone server. The audio never leaves your computer.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff;
+    --text: #161616;
+    --muted: #4d4d4d;
+    --faint: #6b6b6b;
+    --line: #e4e4e4;
+    --code: #f4f4f4;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111;
+      --text: #ececec;
+      --muted: #b5b5b5;
+      --faint: #8d8d8d;
+      --line: #2c2c2c;
+      --code: #1c1c1c;
+      color-scheme: dark;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--text); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  a { color: inherit; text-underline-offset: 0.15em; }
+  p { margin: 0; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--code);
+    padding: 0.08em 0.32em;
+    border-radius: 4px;
+  }
+  .skip {
+    position: absolute;
+    left: 0.75rem;
+    top: -3rem;
+    background: var(--bg);
+    color: var(--text);
+    padding: 0.3rem 0.5rem;
+  }
+  .skip:focus { top: 0.4rem; z-index: 2; }
+  .page { width: min(1080px, calc(100% - 3rem)); margin-inline: auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-top: 0.85rem;
+  }
+  pre, code { font-family: var(--mono); }
+  .mark { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .drafts { font-size: 13.5px; color: var(--muted); }
+  .drafts a { margin-left: 1rem; }
+  .wave {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0.7rem 0 0.2rem;
+    color: var(--text);
+  }
+  .wave path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  h1 {
+    margin: 1rem auto 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+  }
+  h1 .line + .line::before { content: " "; }
+  .lede {
+    margin: 0.7rem auto 0;
+    max-width: 46rem;
+    color: var(--muted);
+    font-size: 15px;
+    text-align: center;
+    text-wrap: pretty;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: 0.92fr auto 1.12fr auto 1.18fr;
+    gap: 0.55rem;
+    align-items: start;
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .k {
+    margin: 0 0 0.28rem;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .panel p:not(.k) { margin: 0 0 0.5rem; }
+  .panel p:last-child { margin-bottom: 0; }
+  .panel strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .panel span {
+    display: block;
+    margin-top: 0.06rem;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .servers {
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem 0.5rem;
+  }
+  .arrow { align-self: center; color: var(--faint); font-size: 1rem; line-height: 1; }
+  section.block {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  section.block h2, .how h3, .promise h2 {
+    margin: 0 0 0.35rem;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .k + h2 { margin-top: 0; }
+  .split { display: grid; grid-template-columns: 1fr 1.25fr; }
+  .split > div + div { padding-left: 1.25rem; border-left: 1px solid var(--line); }
+  .split h2 { margin-bottom: 0.85rem; }
+  .item { margin: 0 0 0.85rem; }
+  .item strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.12rem;
+  }
+  .item p, .how .lead, .promise p, .meta {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .how .lead, .promise p { margin: 0 0 0.55rem; max-width: 46rem; }
+  .promise p { margin-bottom: 0.7rem; }
+  .what { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.25rem; }
+  .how article { margin-top: 1rem; }
+  .how article:first-of-type { margin-top: 0.35rem; }
+  .how h3 { margin-top: 0; }
+  pre {
+    margin: 0 0 0.55rem;
+    padding: 0.7rem 0.85rem;
+    max-width: 46rem;
+    background: var(--code);
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  .promise { margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .promise h2 { margin-bottom: 0.7rem; }
+  .meta { margin-top: 0.85rem; font-size: 13px; }
+  footer { margin: 0.7rem 0 2rem; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 13.5px; color: var(--muted); }
+  @media (max-width: 1100px) {
+    .board {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.35rem;
+    }
+    .arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      font-size: 0;
+      line-height: 1;
+    }
+    .arrow::after { content: "↓"; font-size: 0.8rem; line-height: 1; color: var(--faint); }
+  }
+  @media (max-width: 800px) {
+    .page { width: min(1080px, calc(100% - 1.75rem)); }
+    .split, .what { grid-template-columns: 1fr; }
+    .split > div + div { padding-left: 0; border-left: 0; }
+    header, footer { flex-wrap: wrap; }
+    h1 { margin-top: 1.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the diagram</a>
+<div class="page">
+  <header>
+    <div class="mark">onestt</div>
+    <nav class="drafts" aria-label="On this page">
+      <a href="#what">What</a>
+      <a href="#why">Why</a>
+      <a href="#how">How</a>
+    </nav>
+  </header>
+
+  <svg class="wave" viewBox="0 0 1200 80" role="img" aria-label="One utterance, as a waveform.">
+    <path d="M0.0,40.0 L2.9,40.0 L5.7,40.0 L8.6,40.0 L11.5,40.0 L14.3,40.0 L17.2,40.0 L20.0,40.0 L22.9,40.0 L25.8,40.0 L28.6,40.0 L31.5,40.0 L34.4,40.0 L37.2,40.0 L40.1,40.0 L43.0,40.0 L45.8,40.0 L48.7,40.0 L51.6,40.0 L54.4,40.0 L57.3,40.0 L60.1,40.0 L63.0,40.0 L65.9,40.0 L68.7,40.0 L71.6,40.0 L74.5,40.0 L77.3,40.0 L80.2,40.0 L83.1,40.0 L85.9,40.0 L88.8,40.0 L91.6,40.0 L94.5,40.0 L97.4,40.0 L100.2,40.1 L103.1,40.3 L106.0,40.4 L108.8,40.5 L111.7,40.4 L114.6,40.0 L117.4,39.3 L120.3,38.6 L123.2,38.1 L126.0,37.9 L128.9,38.2 L131.7,38.9 L134.6,40.2 L137.5,42.2 L140.3,44.7 L143.2,46.9 L146.1,47.6 L148.9,46.0 L151.8,41.9 L154.7,36.7 L157.5,32.2 L160.4,29.7 L163.2,29.7 L166.1,31.5 L169.0,34.6 L171.8,38.3 L174.7,42.5 L177.6,46.7 L180.4,49.8 L183.3,50.6 L186.2,48.7 L189.0,44.7 L191.9,39.9 L194.7,35.9 L197.6,33.6 L200.5,33.1 L203.3,34.0 L206.2,35.5 L209.1,37.4 L211.9,39.8 L214.8,42.7 L217.7,46.0 L220.5,48.9 L223.4,50.3 L226.3,48.9 L229.1,44.4 L232.0,38.0 L234.8,31.3 L237.7,26.6 L240.6,24.9 L243.4,26.0 L246.3,29.4 L249.2,34.3 L252.0,40.7 L254.9,48.3 L257.8,55.9 L260.6,61.2 L263.5,61.7 L266.3,56.5 L269.2,46.8 L272.1,35.8 L274.9,27.1 L277.8,22.7 L280.7,22.8 L283.5,25.9 L286.4,30.5 L289.3,35.4 L292.1,40.5 L295.0,45.2 L297.9,48.9 L300.7,50.6 L303.6,49.8 L306.4,46.8 L309.3,42.8 L312.2,39.0 L315.0,36.6 L317.9,35.7 L320.8,36.0 L323.6,36.8 L326.5,37.9 L329.4,38.9 L332.2,39.9 L335.1,40.9 L337.9,42.0 L340.8,43.1 L343.7,43.9 L346.5,43.8 L349.4,42.5 L352.3,40.2 L355.1,37.2 L358.0,34.6 L360.9,33.0 L363.7,32.8 L366.6,33.8 L369.5,35.7 L372.3,38.3 L375.2,41.2 L378.0,44.3 L380.9,46.8 L383.8,48.1 L386.6,47.5 L389.5,45.3 L392.4,42.1 L395.2,39.0 L398.1,36.6 L401.0,35.2 L403.8,34.9 L406.7,35.3 L409.5,36.2 L412.4,37.5 L415.3,39.3 L418.1,41.7 L421.0,44.8 L423.9,48.1 L426.7,50.7 L429.6,51.3 L432.5,49.0 L435.3,43.7 L438.2,36.5 L441.1,29.2 L443.9,23.8 L446.8,21.3 L449.6,22.0 L452.5,25.2 L455.4,30.2 L458.2,37.1 L461.1,45.6 L464.0,55.3 L466.8,64.3 L469.7,70.0 L472.6,69.8 L475.4,62.8 L478.3,50.3 L481.1,35.6 L484.0,22.8 L486.9,14.8 L489.7,12.4 L492.6,14.8 L495.5,20.2 L498.3,27.1 L501.2,34.6 L504.1,42.4 L506.9,49.9 L509.8,56.2 L512.6,59.7 L515.5,59.5 L518.4,55.4 L521.2,48.7 L524.1,41.3 L527.0,35.2 L529.8,31.4 L532.7,30.3 L535.6,31.1 L538.4,32.9 L541.3,35.1 L544.2,37.2 L547.0,39.3 L549.9,41.3 L552.7,43.2 L555.6,44.8 L558.5,46.0 L561.3,46.3 L564.2,45.3 L567.1,43.2 L569.9,40.0 L572.8,36.3 L575.7,33.0 L578.5,30.8 L581.4,30.0 L584.2,30.7 L587.1,32.5 L590.0,35.2 L592.8,38.7 L595.7,43.0 L598.6,47.7 L601.4,51.8 L604.3,54.3 L607.2,54.3 L610.0,51.4 L612.9,46.4 L615.8,40.6 L618.6,35.3 L621.5,31.7 L624.3,30.2 L627.2,30.3 L630.1,31.7 L632.9,33.6 L635.8,35.9 L638.7,38.4 L641.5,41.3 L644.4,44.6 L647.3,48.1 L650.1,51.2 L653.0,53.0 L655.8,52.5 L658.7,49.3 L661.6,43.5 L664.4,36.3 L667.3,29.2 L670.2,23.7 L673.0,20.9 L675.9,20.8 L678.8,23.1 L681.6,27.2 L684.5,32.5 L687.4,39.2 L690.2,46.8 L693.1,54.8 L695.9,61.8 L698.8,65.9 L701.7,65.8 L704.5,60.9 L707.4,52.1 L710.3,41.7 L713.1,32.0 L716.0,25.1 L718.9,21.9 L721.7,22.1 L724.6,24.6 L727.4,28.4 L730.3,32.5 L733.2,36.6 L736.0,40.4 L738.9,43.8 L741.8,46.5 L744.6,48.1 L747.5,48.3 L750.4,47.2 L753.2,45.0 L756.1,42.5 L758.9,40.1 L761.8,38.1 L764.7,36.8 L767.5,36.2 L770.4,36.0 L773.3,36.1 L776.1,36.6 L779.0,37.4 L781.9,38.6 L784.7,40.3 L787.6,42.6 L790.5,45.2 L793.3,47.8 L796.2,49.6 L799.0,49.8 L801.9,48.0 L804.8,44.5 L807.6,40.2 L810.5,36.3 L813.4,33.6 L816.2,32.6 L819.1,32.9 L822.0,34.1 L824.8,35.7 L827.7,37.3 L830.5,38.8 L833.4,40.1 L836.3,41.3 L839.1,42.5 L842.0,43.5 L844.9,44.3 L847.7,44.7 L850.6,44.3 L853.5,42.8 L856.3,40.5 L859.2,37.4 L862.1,34.1 L864.9,31.5 L867.8,29.9 L870.6,29.5 L873.5,30.5 L876.4,32.5 L879.2,35.6 L882.1,39.8 L885.0,45.0 L887.8,50.8 L890.7,56.3 L893.6,59.9 L896.4,60.5 L899.3,57.2 L902.1,50.7 L905.0,42.2 L907.9,34.0 L910.7,27.7 L913.6,24.3 L916.5,24.0 L919.3,25.8 L922.2,29.0 L925.1,32.6 L927.9,36.2 L930.8,39.6 L933.7,42.7 L936.5,45.1 L939.4,46.6 L942.2,47.0 L945.1,46.1 L948.0,44.4 L950.8,42.4 L953.7,40.5 L956.6,39.1 L959.4,38.2 L962.3,37.9 L965.2,38.0 L968.0,38.2 L970.9,38.5 L973.7,38.8 L976.6,39.3 L979.5,39.9 L982.3,40.9 L985.2,42.3 L988.1,43.8 L990.9,45.2 L993.8,45.8 L996.7,45.2 L999.5,43.3 L1002.4,40.5 L1005.3,37.4 L1008.1,34.9 L1011.0,33.5 L1013.8,33.4 L1016.7,34.3 L1019.6,35.7 L1022.4,37.3 L1025.3,38.9 L1028.2,40.2 L1031.0,41.3 L1033.9,42.0 L1036.8,42.2 L1039.6,42.0 L1042.5,41.4 L1045.3,40.8 L1048.2,40.3 L1051.1,40.0 L1053.9,39.8 L1056.8,39.8 L1059.7,39.8 L1062.5,39.9 L1065.4,39.9 L1068.3,40.0 L1071.1,40.0 L1074.0,40.0 L1076.8,40.0 L1079.7,40.0 L1082.6,40.0 L1085.4,40.0 L1088.3,40.0 L1091.2,40.0 L1094.0,40.0 L1096.9,40.0 L1099.8,40.0 L1102.6,40.0 L1105.5,40.0 L1108.4,40.0 L1111.2,40.0 L1114.1,40.0 L1116.9,40.0 L1119.8,40.0 L1122.7,40.0 L1125.5,40.0 L1128.4,40.0 L1131.3,40.0 L1134.1,40.0 L1137.0,40.0 L1139.9,40.0 L1142.7,40.0 L1145.6,40.0 L1148.4,40.0 L1151.3,40.0 L1154.2,40.0 L1157.0,40.0 L1159.9,40.0 L1162.8,40.0 L1165.6,40.0 L1168.5,40.0 L1171.4,40.0 L1174.2,40.0 L1177.1,40.0 L1180.0,40.0 L1182.8,40.0 L1185.7,40.0 L1188.5,40.0 L1191.4,40.0 L1194.3,40.0 L1197.1,40.0 L1200.0,40.0"/>
+  </svg>
+  <h1><span class="line">One microphone.</span><span class="line">One model.</span></h1>
+  <p class="lede">A program asks about a recording or the microphone, and gets the words.<br>The recording stays on this computer.</p>
+
+  <div class="board" id="board">
+    <section class="panel">
+      <p class="k">Who asks</p>
+      <p><strong>onestt</strong><span>the command</span></p>
+      <p><strong>stt_mcp</strong><span>for a coding agent</span></p>
+      <p><strong>your program</strong><span>a WebSocket client</span></p>
+    </section>
+    <div class="arrow" aria-hidden="true">→</div>
+    <section class="panel servers">
+      <p class="k">The two servers</p>
+      <p><strong>mic_server</strong><span>127.0.0.1:41772</span></p>
+      <p><strong>stt_server</strong><span>127.0.0.1:8771</span></p>
+    </section>
+    <div class="arrow" aria-hidden="true">→</div>
+    <section class="panel">
+      <p class="k">What they hold</p>
+      <p><strong>the microphone</strong><span>open while a program listens</span></p>
+      <p><strong>Whisper</strong><span>one Python process, on the processor</span></p>
+    </section>
+  </div>
+
+  <section class="block" id="what" aria-labelledby="what-title">
+    <p class="k">What</p>
+    <h2 id="what-title">What onestt is</h2>
+    <div class="what">
+      <div class="item">
+        <strong>onestt</strong>
+        <p>The command. <code>onestt transcribe speech.wav</code> prints the words spoken in a 16-bit mono WAV file. <code>onestt listen --seconds 5</code> listens to the room for five seconds and <a href="https://github.com/bitbloop/onestt/blob/master/docs/cli.md#commands">prints what was said</a>.</p>
+      </div>
+      <div class="item">
+        <strong>stt_mcp</strong>
+        <p>The same two commands for a coding agent such as Claude Code, over MCP: <a href="https://github.com/bitbloop/onestt/blob/master/stt/README.md#mcp-server"><code>transcribe_file</code> and <code>listen</code></a>.</p>
+      </div>
+      <div class="item">
+        <strong>stt_server · port 8771</strong>
+        <p>Holds Whisper. A program sends it audio and <a href="https://github.com/bitbloop/onestt/blob/master/docs/protocol.md">gets the words back</a>.</p>
+      </div>
+      <div class="item">
+        <strong>mic_server · port 41772</strong>
+        <p>Opens the microphone while a program listens. It finds where speech starts and stops, and sends <a href="https://github.com/bitbloop/onestt/blob/master/audio/README.md">each piece of speech</a> to every program listening.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="why" aria-labelledby="why-title">
+    <p class="k">Why</p>
+    <div class="split">
+      <div>
+        <h2>Without onestt</h2>
+        <div class="item">
+          <strong>Other programs hear silence</strong>
+          <p>On Windows, a second program that opens the microphone <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md#two-singletons-and-why-the-servers-are-the-shape-they-are">can get silence and no error</a>. It looks as if the room were quiet.</p>
+        </div>
+        <div class="item">
+          <strong>Each program loads its own Whisper</strong>
+          <p>Each copy takes up to <a href="https://github.com/bitbloop/onestt/blob/master/stt/README.md#lifecycle">about a gigabyte of memory</a> and seconds to load before the first word.</p>
+        </div>
+        <div class="item">
+          <strong>Or the recording goes to the cloud</strong>
+          <p>A program sends the recording to an online service and gets the words back from there.</p>
+        </div>
+      </div>
+      <div>
+        <h2 id="why-title">Why use onestt</h2>
+        <div class="item">
+          <strong>Every program you connect hears the same speech</strong>
+          <p>The programs you connect all listen through <code>mic_server</code>. It opens the microphone when the first one starts listening and <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md#two-singletons-and-why-the-servers-are-the-shape-they-are">closes it when the last one stops</a>, so other applications can use it again.</p>
+        </div>
+        <div class="item">
+          <strong>Whisper stays loaded</strong>
+          <p>The first call starts <code>stt_server</code> and loads the model. Later calls, from any program, <a href="https://github.com/bitbloop/onestt/blob/master/docs/cli.md#a-cold-machine">find it loaded</a>. If Whisper crashes or takes too long, the next call loads it again.</p>
+        </div>
+        <div class="item">
+          <strong>The audio stays on your computer</strong>
+          <p>Whisper runs on your computer. The model comes from Hugging Face, and <a href="https://github.com/bitbloop/onestt/blob/master/SECURITY.md#in-scope">the server checks there for updates each time it loads it</a>, unless <code>HF_HUB_OFFLINE=1</code> is set.</p>
+        </div>
+        <div class="item">
+          <strong>A model that fits your computer</strong>
+          <p>Of five Whisper models tested on the same recordings, <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md#the-shipped-model-measured-on-an-accented-speaker-2026-11-11"><code>medium.en</code> made the fewest mistakes</a>. By default, when the server starts, it <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md#the-default-model-is-picked-for-the-machine-2026-12-02">times your computer</a>: a fast one gets <code>medium.en</code>, a slower one a smaller model.</p>
+        </div>
+        <div class="item">
+          <strong>The graphics card stays free</strong>
+          <p>Whisper runs on the processor and leaves the graphics card to your other programs. Sharing the card once <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md#stt-on-the-cpu-4-12x-measured-2026-08-02">made a voice model run several times slower</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block how" id="how" aria-labelledby="how-title">
+    <p class="k">How</p>
+    <h2 id="how-title">How to use it</h2>
+    <p class="lead">On Linux, with Rust, a C toolchain, and Python 3.12 or newer with its venv module (<code>apt install build-essential python3-venv</code> on Ubuntu). This is the <a href="https://github.com/bitbloop/onestt/blob/master/README.md#quick-start">quick start</a>; it uses the small <code>base</code> model so the first download is short.</p>
+
+    <article>
+      <pre><code>git clone https://github.com/bitbloop/onestt &amp;&amp; cd onestt
+cargo build --release --features server,cli --bin stt_server --bin onestt \
+    --manifest-path stt/rust/Cargo.toml
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r stt/requirements.txt
+
+export STT_SERVER__PYTHON_EXE="$PWD/.venv/bin/python"
+export STT_SERVER__STT__MODEL=base
+./target/release/onestt transcribe /abs/path/to/speech.wav</code></pre>
+      <p class="lead">The first call starts the server and waits for the model. It prints the words on stdout, or a line saying there was no speech; its log lines go to stderr. <code>--json</code> prints one JSON object instead, with <code>ok</code> and <code>speech</code>, for a script to check. <code>pkill stt_server</code> stops the server.</p>
+    </article>
+
+    <article>
+      <h3>From a coding agent</h3>
+      <p class="lead">Build two more programs: <code>stt_mcp</code> for the agent and <code>mic_server</code> for the microphone. On Linux, <code>mic_server</code> needs the ALSA and OpenSSL headers and pkg-config (<code>apt install libasound2-dev libssl-dev pkg-config</code> on Ubuntu). <a href="https://github.com/bitbloop/onestt/blob/master/stt/README.md#running-the-server">Set <code>python_exe</code></a> in <code>stt/stt_server.toml</code> to <code>&lt;checkout&gt;/.venv/bin/python</code>, because the agent starts the server outside your shell.</p>
+      <pre><code>cargo build --release --features mcp --bin stt_mcp --manifest-path stt/rust/Cargo.toml
+cargo build --release --features server --bin mic_server --manifest-path audio/rust/Cargo.toml
+
+claude mcp add -s user stt &lt;checkout&gt;/target/release/stt_mcp \
+  -e STT_SERVER_CONFIG=&lt;checkout&gt;/stt/stt_server.toml \
+  -e MIC_SERVER_CONFIG=&lt;checkout&gt;/audio/mic_server.toml \
+  -e MIC_SERVER_EXE=&lt;checkout&gt;/target/release/mic_server</code></pre>
+      <p class="lead"><code>&lt;checkout&gt;</code> is the clone's absolute path; on Windows the programs end in <code>.exe</code>. User scope gives <code>listen</code>, which records the room, to every Claude Code session you start. <code>claude mcp remove -s user stt</code> takes it away.</p>
+    </article>
+
+    <article>
+      <h3>From your own program</h3>
+      <p class="lead">Any program on your computer with a WebSocket client can call the servers. <code>ws://127.0.0.1:8771/ws</code> takes audio and answers with words. <code>ws://127.0.0.1:41772/ws</code> sends speech from the microphone. The repository has a Python example for each. They need the <code>websockets</code> package and start no server, so run <code>onestt transcribe</code> or <code>onestt listen</code> once first; <a href="https://github.com/bitbloop/onestt/blob/master/docs/cli.md#a-cold-machine">the servers stay up</a>.</p>
+      <pre><code>.venv/bin/pip install websockets      # into the quick start's venv
+.venv/bin/python stt/examples/say_transcribe.py speech.wav
+.venv/bin/python audio/examples/subscribe.py --seconds 20</code></pre>
+    </article>
+  </section>
+
+  <section class="promise" id="promises" aria-labelledby="promises-title">
+    <h2 id="promises-title">Promises</h2>
+    <p>onestt writes no audio to disk and keeps no transcript.</p>
+    <p>The microphone is open only while a program listens. <code>listen</code> stops after <a href="https://github.com/bitbloop/onestt/blob/master/docs/cli.md#listen">30 seconds at most</a>, plus up to a few seconds to finish a sentence already started.</p>
+    <p>No GPU path, <a href="https://github.com/bitbloop/onestt/blob/master/README.md#stt-is-cpu-only-by-construction">not even a setting</a>.</p>
+    <p>A quiet room is an answer, not an error.</p>
+    <p>Both servers accept connections only from your computer (127.0.0.1) by default and refuse requests from web pages. Any program on your computer, under any user account, <a href="https://github.com/bitbloop/onestt/blob/master/SECURITY.md#what-this-software-is-for-the-purpose-of-judging-a-report">can call them</a>.</p>
+  </section>
+
+  <p class="meta">Rust, with Whisper in one Python process. CI runs on Linux and Windows. Rust 1.88 or newer and Python 3.12 or newer. MIT. The Whisper model is not in the repository: it is downloaded from Hugging Face on first use.</p>
+  <p class="meta">No human code review — just relentless agents.</p>
+
+  <footer>
+    <nav aria-label="The documents">
+      <a href="https://github.com/bitbloop/onestt/blob/master/README.md">README</a>
+      <a href="https://github.com/bitbloop/onestt/blob/master/README.md#quick-start">Quick start</a>
+      <a href="https://github.com/bitbloop/onestt/blob/master/docs/cli.md">CLI</a>
+      <a href="https://github.com/bitbloop/onestt/blob/master/docs/protocol.md">Protocol</a>
+      <a href="https://github.com/bitbloop/onestt/blob/master/docs/history.md">History</a>
+      <a href="https://github.com/bitbloop/onestt/blob/master/SECURITY.md">Security</a>
+    </nav>
+  </footer>
+</div>
+</body>
+</html>

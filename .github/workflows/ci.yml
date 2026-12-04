@@ -1,0 +1,98 @@
+# Every suite, on both supported platforms: no test needs a card, a device or the model.
+# No fmt or clippy style gate (this tree's style is its own), no release build (the suites
+# compile every target), and no licence check (`deny.yml`).
+#
+# The toolchain is the runner image's stable Rust, printed so a change shows in the log.
+# Every `run:` line was run before it was written: on Windows, and on 2026-11-07 in an
+# ubuntu:24.04 container with Python 3.12, libasound2-dev and Rust 1.99.1 with clippy,
+# where all twelve were green.
+
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # The state directory, the console-free spawn and the module probe have
+      # per-platform code, so one red leg must not hide the other.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    defaults:
+      run:
+        # One shell for both legs; Git Bash is on the Windows runner.
+        shell: bash
+
+    steps:
+      # No step pushes, and build scripts and tests run after this one, so the token is not
+      # left in `.git/config`.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The Rust suites spawn a bare `python` for the stdlib-only mock workers. 3.12 is what
+      # stt/requirements.txt was last resolved against.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+
+      # `audio_core` links `cpal` by default, which compiles against ALSA.
+      - name: ALSA headers for cpal
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev
+
+      - name: Toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          python --version
+
+      # No torch: the environment
+      # `test_importing_the_stt_worker_creates_no_cuda_context` was measured in.
+      - name: Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r stt/requirements.txt pytest
+
+      # Both legs build on current stable, so only this lint catches a std API newer than
+      # the published `rust-version`. `--all-features` is right for a lint and wrong for the
+      # suites below (CONTRIBUTING.md, section Getting a checkout to green).
+      - name: MSRV honesty
+        run: cargo clippy --workspace --all-features --all-targets -- -A clippy::all -W clippy::incompatible_msrv -D warnings
+
+      # The same lines as CONTRIBUTING.md, section Getting a checkout to green, which says
+      # why they are not one `--workspace --all-features`.
+      - name: cargo test
+        run: |
+          cargo test -p onestt_server_core
+          cargo test -p onestt_worker_core
+          cargo test -p audio_core
+          cargo test -p audio_core --features server
+          cargo test -p audio_core --no-default-features --features client
+          cargo test -p stt_core --features server
+          cargo test -p stt_core --features client
+          cargo test -p stt_core --features mcp
+          cargo test -p stt_core --features cli
+          cargo test -p stt_core --features server,client
+
+      # No PYTHONPATH: stt/python/conftest.py puts the two import roots on sys.path.
+      - name: pytest
+        run: python -m pytest stt/python worker_core/python

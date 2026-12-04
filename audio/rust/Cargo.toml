@@ -1,0 +1,95 @@
+[package]
+name = "audio_core"
+version = "1.0.0"
+description = "Microphone capture with Silero VAD, and the one server that owns the device."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+readme = "../README.md"
+
+[dependencies]
+# Not optional: `SERVER_ID` is this module's identity, and both the `host` and `client`
+# features derive their address from it.
+server_core = { package = "onestt_server_core", path = "../../server_core/rust" }
+
+# The only crate in this tree that opens a microphone. Optional behind `capture`, so a
+# subscriber built with `default-features = false` cannot open a device.
+cpal = { version = "0.17", optional = true }
+
+# Lock-free SPSC ring: the cpal callback pushes and the VAD thread pops, and the callback
+# must never block.
+ringbuf = { version = "0.4", optional = true }
+
+# Silero VAD V5. Pulls `ort`, which links the ONNX runtime library statically and, on
+# Windows, places `DirectML.dll` beside the build output (docs/history.md, section
+# "Gotchas").
+voice_activity_detector = { version = "0.2", optional = true }
+
+# `mpsc` carries VAD events; `server` and `client` add the runtime. The VAD loop is an OS
+# thread (docs/history.md, section "The VAD loop is an OS thread, not a tokio task").
+tokio = { version = "1", features = ["sync"] }
+
+# MicError
+thiserror = "2"
+
+# Capture, VAD and subscriber logging. The consumer installs the subscriber.
+tracing = "0.1"
+
+# Not optional: `protocol` is the vocabulary the server, the client and the host share.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# ── `host` feature ───────────────────────────────────────────────────────────
+# `src/host.rs` reads `mic_server.toml` and `MIC_SERVER__*` through figment, and
+# `tracing-subscriber` writes `mic_server`'s log. Optional, so a subscriber links neither.
+figment = { version = "0.10", features = ["toml", "env"], optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+
+# ── `server` feature only ────────────────────────────────────────────────────
+# The `mic_server` binary, the one process that opens the microphone.
+axum = { version = "0.8", features = ["ws"], optional = true }
+futures-util = { version = "0.3", optional = true }
+
+# ── `client` feature: subscribing instead of capturing ──────────────────────
+# `src/client.rs`, a WebSocket subscriber. The version `stt_core`'s client uses, so the two
+# clients share one copy; axum brings its own.
+tokio-tungstenite = { version = "0.26", optional = true }
+
+[features]
+# Capture is on by default, so `cargo test` here covers the whole crate and an
+# in-process consumer gets the device by depending normally.
+default = ["capture"]
+
+# The microphone half, everything that links cpal: `mic`, `vad`, `vad_thread`, `capture`.
+capture = ["dep:cpal", "dep:ringbuf", "dep:voice_activity_detector"]
+
+host = ["dep:figment", "dep:tracing-subscriber"]
+server = ["capture", "host", "dep:axum", "dep:futures-util", "tokio/full"]
+client = ["dep:tokio-tungstenite", "dep:futures-util", "tokio/full"]
+
+[[bin]]
+name = "mic_server"
+path = "src/bin/mic_server.rs"
+required-features = ["server"]
+
+[dev-dependencies]
+# The live probe prints the crate's `[Mic]` and `[VAD]` tracing lines. A library never
+# installs a subscriber, so this is dev-only.
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Both probes open a real device, so they need the capture half.
+[[example]]
+name = "live_capture"
+required-features = ["capture"]
+
+[[example]]
+name = "vad_from_wav"
+required-features = ["capture"]
+
+# The subscriber probe links no cpal, so it needs the client half only.
+[[example]]
+name = "live_subscriber"
+required-features = ["client"]

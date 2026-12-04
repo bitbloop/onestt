@@ -1,0 +1,32 @@
+# Host configuration for stt_server, stt_mcp and onestt, read through rust/src/host.rs.
+#
+# Looked up in order: the path in STT_SERVER_CONFIG, the copy in the module the running
+# executable lives under, then this file name beside the executable; never in the working
+# directory. Every key is also an environment variable, STT_SERVER__ + the key path:
+# STT_SERVER__PORT=8781, STT_SERVER__PYTHON_EXE=..., STT_SERVER__STT__MODEL=small.
+#
+# The [stt] values are commented out because their defaults and reasons are SttConfig's
+# (rust/src/config.rs); uncomment a line only to override it.
+
+# The default is SERVER_ID in rust/src/config.rs.
+host = "127.0.0.1"
+port = 8771
+
+# Required: the absolute path of the Python that has stt/requirements.txt installed. No
+# default: docs/history.md, section The interpreter that resolved to the wrong Python
+# (2026-08-27).
+# python_exe = "/home/you/.venvs/stt/bin/python"             # Linux/macOS
+# python_exe = "C:/Users/you/.venvs/stt/Scripts/python.exe"  # Windows
+
+# Module root, the absolute path of the directory holding python/ and rust/. Empty means
+# the module the running executable lives under, found by python/worker_stt.py, else the
+# directory of this file: server_core/README.md, section Finding a module from a working
+# directory that is nothing to do with it.
+# module_dir = ""
+
+[stt]
+# No device key: docs/history.md, section STT on the CPU: 4-12x, measured 2026-08-02.
+# model = "auto"
+# compute_type = "int8"
+# language = "en"
+# sample_rate = 16000
