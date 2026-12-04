@@ -30,7 +30,7 @@ serde_json = "1"
 tracing = "0.1"
 
 # PCM travels base64-encoded inside the JSON worker protocol.
-base64 = "0.22"
+base64 = "0.23"
 
 # ── `host` feature: what a process owning an STT worker needs ───────────────
 # Optional, so a library consumer with its own configuration and worker lifetime links
