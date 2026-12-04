@@ -27,9 +27,35 @@ pub const RING_SECONDS: usize = 6;
 /// Consumer half of the lock-free SPSC ring buffer (i16 samples).
 pub type RingConsumer = ringbuf::HeapCons<i16>;
 
+/// cpal 0.17 builds its device enumerator once per process, in a COM apartment of the
+/// first thread that asks for a device. Once that thread exits and no other apartment holds
+/// COM, the next thread to ask calls into unloaded code, which crashed the audio tests on
+/// GitHub's Windows runner (docs/history.md, section "cpal's device enumerator dies with
+/// the first thread that asks (2026-12-04)"). One hold on the process's MTA, never
+/// released, keeps COM loaded.
+#[cfg(windows)]
+fn hold_com() {
+    static HELD: std::sync::Once = std::sync::Once::new();
+    HELD.call_once(|| {
+        let mut cookie: windows_sys::Win32::System::Com::CO_MTA_USAGE_COOKIE =
+            std::ptr::null_mut();
+        // SAFETY: `cookie` is a live local the call writes once. A failed hold leaves COM
+        // as cpal alone holds it, as before.
+        let held = unsafe { windows_sys::Win32::System::Com::CoIncrementMTAUsage(&mut cookie) };
+        if held < 0 {
+            warn!("[Mic] no hold on COM (HRESULT {held:#x}); a device asked for after the \
+                   first asking thread exits may crash");
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn hold_com() {}
+
 /// List available input devices.
 #[allow(deprecated)] // cpal 0.17 deprecates Device::name() for description()
 pub fn list_input_devices() -> Vec<(String, bool)> {
+    hold_com();
     let host = cpal::default_host();
     let default_name = host.default_input_device()
         .and_then(|d| d.name().ok())
@@ -66,6 +92,7 @@ impl MicCapture {
         sample_rate: u32,
         device_name: Option<&str>,
     ) -> Result<(Self, RingConsumer), MicError> {
+        hold_com();
         let host = cpal::default_host();
 
         let device = if let Some(target) = device_name {

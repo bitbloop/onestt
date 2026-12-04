@@ -1,25 +1,43 @@
 //! Silero V5 voice activity detection through ONNX Runtime, about 50 us per 32 ms frame
-//! on a CPU (docs/history.md, section "A Silero frame costs about 50 us (2026-12-02)").
+//! on a CPU (docs/history.md, section "Silero on ort 2.0.0-rc.15, for Cargo 1.100's build
+//! directory (2026-12-04)").
 //!
 //! [`RustVad`] is `Send` and `Sync`, because `ort` declares its ONNX Runtime session both.
 //! The VAD thread in `vad_thread.rs` owns it all the same: scheduling jitter in a 32 ms
 //! loop on a tokio task is audible.
 
+use std::sync::{LazyLock, Mutex};
+
+use ort::session::Session;
+use ort::session::builder::GraphOptimizationLevel;
+use ort::value::Tensor;
 use tracing::debug;
+
+/// Silero VAD v5.1.2, `silero_vad.onnx` of snakers4/silero-vad (MIT).
+const MODEL: &[u8] = include_bytes!("silero_vad.onnx");
+
+/// The graph's recurrent state: `stateN` out of one frame is `state` into the next.
+const STATE_SHAPE: [usize; 3] = [2, 1, 128];
+
+/// The one ONNX Runtime session in the process, built at the first detector. ONNX Runtime
+/// allows one environment per process, so a failed build is not retried.
+static SESSION: LazyLock<Result<Mutex<Session>, String>> = LazyLock::new(|| {
+    build_session().map(Mutex::new).map_err(|e| format!("Failed to build Silero VAD: {e}"))
+});
 
 /// One Silero detector and the probability above which a frame is speech.
 pub struct RustVad {
-    detector: voice_activity_detector::VoiceActivityDetector,
+    session: &'static Mutex<Session>,
+    /// This detector's own recurrent state, `STATE_SHAPE`; the session holds none.
+    state: Vec<f32>,
     threshold: f32,
-    /// What the detector was built for, so `reset` builds the same one.
+    /// The frame the graph runs: its `sr`, and the length `predict` pads or cuts to.
     sample_rate: u32,
     chunk_size: usize,
 }
 
-/// The frames the Silero V5 graph runs, as (rate in Hz, samples per frame). The crate
-/// builds at these two rates alone, and at each runs its own frame length whatever chunk
-/// it was given, reading part of a longer frame and padding a shorter one with zeros; it
-/// exports no such list.
+/// The frames Silero V5 runs whole, as (rate in Hz, samples per frame). The graph exports
+/// no such list.
 const FRAMINGS: [(u32, usize); 2] = [(16000, 512), (8000, 256)];
 
 /// Why `chunk_size` samples at `sample_rate` is not a frame the detector runs whole, or
@@ -34,34 +52,67 @@ pub fn check_framing(sample_rate: u32, chunk_size: usize) -> Result<(), String> 
                  whole; it runs {}", taken.join(" or ")))
 }
 
-fn build_detector(
+/// Graph optimisation `All` is `ORT_ENABLE_ALL`, and one thread for each pool: a frame is
+/// one small graph run on the VAD thread.
+fn build_session() -> ort::Result<Session> {
+    let environment = ort::init().build()?;
+    Session::builder(&environment)?
+        .with_optimization_level(GraphOptimizationLevel::All)?
+        .with_intra_threads(1)?
+        .with_inter_threads(1)?
+        .commit_from_memory(MODEL)
+}
+
+/// One frame through the graph: the probability of speech, and the state for the next.
+fn run(
+    session: &mut Session,
+    frame: Vec<f32>,
+    state: Vec<f32>,
     sample_rate: u32,
-    chunk_size: usize,
-) -> Result<voice_activity_detector::VoiceActivityDetector, String> {
-    voice_activity_detector::VoiceActivityDetector::builder()
-        .sample_rate(sample_rate as i64)
-        .chunk_size(chunk_size)
-        .build()
-        .map_err(|e| format!("Failed to build Silero VAD: {}", e))
+) -> ort::Result<(f32, Vec<f32>)> {
+    let outputs = session.run(ort::inputs![
+        "input" => Tensor::from_array(([1, frame.len()], frame))?,
+        "state" => Tensor::from_array((STATE_SHAPE, state))?,
+        "sr" => Tensor::from_array(((), vec![i64::from(sample_rate)]))?,
+    ])?;
+    let (_, probability) = outputs["output"].try_extract_tensor::<f32>()?;
+    let (_, state) = outputs["stateN"].try_extract_tensor::<f32>()?;
+    Ok((probability[0], state.to_vec()))
+}
+
+fn zeroed_state() -> Vec<f32> {
+    vec![0.0; STATE_SHAPE.iter().product()]
 }
 
 impl RustVad {
     /// Build a new VAD. 16000 and 512, `AudioConfig`'s defaults, are the calibrated pair.
-    /// A frame [`check_framing`] refuses is refused here too: the crate would build at
-    /// 16000 or 8000 Hz on any chunk and read part of each frame, or pad it.
+    /// A frame [`check_framing`] refuses is refused here, and so is a session ONNX Runtime
+    /// could not build.
     pub fn new(sample_rate: u32, chunk_size: usize, threshold: f32) -> Result<Self, String> {
         check_framing(sample_rate, chunk_size)?;
-        let detector = build_detector(sample_rate, chunk_size)?;
+        let session = SESSION.as_ref().map_err(Clone::clone)?;
 
         debug!("[VAD] Rust-native Silero V5 ready ({}Hz, {} samples/frame, threshold={:.2})",
             sample_rate, chunk_size, threshold);
 
-        Ok(Self { detector, threshold, sample_rate, chunk_size })
+        Ok(Self { session, state: zeroed_state(), threshold, sample_rate, chunk_size })
     }
 
     /// Run inference on a chunk of i16 samples. Returns speech probability (0.0-1.0).
+    /// Each sample is scaled by 1/32768, and a chunk shorter than the frame is padded with
+    /// zeros, a longer one cut to it.
     pub fn predict(&mut self, samples: &[i16]) -> f32 {
-        self.detector.predict(samples.iter().copied())
+        let mut frame = vec![0.0; self.chunk_size];
+        for (scaled, sample) in frame.iter_mut().zip(samples) {
+            *scaled = f32::from(*sample) / 32768.0;
+        }
+        let state = std::mem::take(&mut self.state);
+        let mut session =
+            self.session.lock().expect("a Silero run panicked holding the session");
+        let (probability, state) = run(&mut session, frame, state, self.sample_rate)
+            .unwrap_or_else(|e| panic!("Silero VAD inference failed: {e}"));
+        self.state = state;
+        probability
     }
 
     /// Check if a chunk contains speech (probability > threshold).
@@ -71,13 +122,7 @@ impl RustVad {
 
     /// Reset internal RNN state. Must be called between utterances.
     pub fn reset(&mut self) {
-        // The detector has its own `reset()`, which zeroes its hidden state: the state is
-        // the detector's, not the ONNX session's, which the crate shares process-wide. A
-        // new one is built here, which clones that session's `Arc` and starts from a
-        // zeroed state, so it builds no session. This runs once per utterance.
-        if let Ok(new) = build_detector(self.sample_rate, self.chunk_size) {
-            self.detector = new;
-        }
+        self.state = zeroed_state();
     }
 }
 
@@ -157,7 +202,7 @@ mod tests {
     /// A reset detector answers like a fresh one built with the same arguments, at a rate
     /// other than the default too, since `AudioConfig` can override both.
     #[test]
-    fn reset_rebuilds_the_detector_it_was_given() {
+    fn a_reset_detector_answers_like_a_fresh_one() {
         let tone: Vec<i16> = (0..256)
             .map(|i| {
                 let t = i as f32 / 8000.0;
@@ -172,8 +217,7 @@ mod tests {
     }
 
     /// The two frames Silero runs whole are built, and any other is refused naming the
-    /// frame asked for and both it runs, where the crate would build one at 16000 or
-    /// 8000 Hz and read part of each frame, or pad it.
+    /// frame asked for and both it runs.
     #[test]
     fn only_the_two_frames_silero_runs_whole_are_built() {
         for (rate, chunk) in [(16000, 1024), (16000, 256), (8000, 512), (48000, 512)] {

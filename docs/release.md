@@ -10,7 +10,9 @@ repository: the install routes are `git clone` and `cargo install --path`, both 
 rather not compile.
 
 Every step below except the upload was run from a checkout, on Windows and on Linux in an
-ubuntu:24.04 container. The upload needs a GitHub release to attach to.
+ubuntu:24.04 container, and since `ort` 2.0.0-rc.15 the Linux leg again (*The local
+equivalent of every `run:` line*). The upload needs a GitHub release to attach to; the
+whole workflow, upload included, ran on GitHub's two runners for `v1.0.1` and with rc.15.
 
 ## What a tag does
 
@@ -51,7 +53,7 @@ from these steps, unpacked outside any checkout, on both platforms:
   holding python/worker_stt.py`, with `/` for the `\` on Linux. An installed `stt_server`
   refuses the same way, for the same reason, and [README.md](../README.md#install) states
   it. The archive is the four binaries; the worker comes from a checkout.
-* `onestt --version` answers `onestt 1.0.1`.
+* `onestt --version` answers `onestt 1.0.2`.
 
 **What the Windows archive assumes about the machine.** All four executables import
 `VCRUNTIME140.dll`, and `mic_server.exe` also imports `MSVCP140.dll`, `MSVCP140_1.dll` and
@@ -69,9 +71,16 @@ machine that wrote the file, before it was written, and the Linux leg's in the u
 container on 2026-11-07. `ci.yml`'s header says the same of its own `run:` lines.
 `--locked` joined the two builds on 2026-11-21, and both ran with it on Linux, in an Ubuntu
 24.04 container with Rust 1.99.1, leaving `Cargo.lock` as it was; the lock is one file for
-both platforms, and the Windows builds have not run with the flag. The lines below are the
-workflow's, in order, for either leg from the checkout's root in Bash (Git Bash on
-Windows). On a clean Ubuntu the Linux leg also needs what
+both platforms, and the Windows builds first ran with the flag on `windows-latest`, for
+`v1.0.1`. With `ort` 2.0.0-rc.15,
+on 2026-12-04, the Linux leg's lines ran again as written, from both builds to the
+checksum, in `rust:1-trixie` with `libasound2-dev` on Rust 1.100.0, and the unpacked
+`mic_server` started, listened and stopped on `SIGTERM` with exit 0. The same day, on
+`windows-latest` with Rust 1.100.1, the Windows leg's lines ran from both builds to the
+upload, staging `mic_server.exe` at 28,740,096 bytes beside `DirectML.dll` at 18,527,776.
+
+The lines below are the workflow's, in order, for either leg from the checkout's root in
+Bash (Git Bash on Windows). On a clean Ubuntu the Linux leg also needs what
 [README.md](../README.md#requirements) names to build `mic_server`, which the runner's image
 already holds:
 
@@ -146,9 +155,9 @@ this tree, for two reasons:
    list per invocation, so it would need two invocations and produce two archives per
    platform, where one archive per platform is the goal.
 2. **`DirectML.dll` is not a file of this repository.** `ort-sys` links onnxruntime
-   statically and DirectML dynamically, and cargo copies that library into
-   `target/release/` at build time from ort's download cache. The action's `include:`
-   names files of the checkout.
+   statically and DirectML dynamically, and its build script places that library in
+   `target/release/` from ort's download cache, as a symlink where the build may create
+   one and a copy where it may not. The action's `include:` names files of the checkout.
 
 So the archive is built by `run:` lines, which have local equivalents, and only the upload
 is an action (`softprops/action-gh-release`).
@@ -156,26 +165,29 @@ is an action (`softprops/action-gh-release`).
 ## What the Linux archive needs
 
 No sidecar. `release.yml`'s Linux lines (both builds, the listing, the staging and the
-pack) ran on 2026-11-07 in an ubuntu:24.04 container holding what the workflow's steps
-install (stable Rust 1.99.1, `libasound2-dev`), and the listing step printed these files
-(mode, size, name) beside the `build`, `deps`, `examples` and `incremental` directories.
-`mic_server`'s line carries the name it has had since 2026-12-02 and the size measured on
-2026-11-07:
+pack) ran on 2026-12-04, with `ort` 2.0.0-rc.15, in `rust:1-trixie` holding what the
+workflow's steps install (stable Rust 1.100.0, `libasound2-dev`), and the listing step
+printed these files (mode, size, name) beside the `build`, `examples` and `incremental`
+directories; Cargo 1.100 leaves no `deps` there:
 
 ```
--rw-r--r--  2855552 libstt_core.rlib
--rwxr-xr-x 33707192 mic_server
--rwxr-xr-x  5438728 onestt
--rwxr-xr-x  7950136 stt_mcp
--rwxr-xr-x  5022352 stt_server
+-rw-r--r--  2909686 libstt_core.rlib
+-rwxr-xr-x 37457440 mic_server
+-rwxr-xr-x  5642632 onestt
+-rwxr-xr-x  8023824 stt_mcp
+-rwxr-xr-x  5123088 stt_server
 ```
 
 No shared object, as `ort-sys` predicts: it emits
 `cargo:rustc-link-lib=static=onnxruntime` on both targets, so the runtime is inside
-`mic_server`, and the one dynamic library it asks for on Windows is DirectML, beside
-`D3D12`, `DXGI` and `dxguid`. So the staging step has no Linux line, and the Windows
-sidecar is the only one; [docs/history.md](history.md#gotchas) has why it ships beside
-`mic_server.exe`.
+`mic_server`. For `x86_64-pc-windows-msvc`, `ort-sys` 2.0.0-rc.15's build script asks for
+`DirectML`, `D3D12`, `DXGI`, `DXCORE`, `dxguid` and `shell32`, read from its output on
+2026-12-04 (rc.10 asked for the same without `shell32`), and DirectML is the one of them
+shipped beside the binary. So the staging step has no Linux line, and the Windows sidecar
+is the only one; [docs/history.md](history.md#gotchas) has why it ships beside
+`mic_server.exe`, and
+[the 2026-12-04 section](history.md#silero-on-ort-200-rc15-for-cargo-1100s-build-directory-2026-12-04)
+has the 1.0.0 tree's `mic_server` beside this one, built in the same container.
 
 What the Linux binaries need from the machine, read with `readelf -d` and `objdump -T` and
 run from the unpacked archive:
@@ -196,7 +208,9 @@ run from the unpacked archive:
   they run, after the loader prints one line to stderr, ``weak version `GLIBC_2.39' not
   found``. No glibc older than 2.34 was run; that floor is read from the version table.
 
-These are the container's build. A tag builds on the runner's image, whose glibc may
+The libraries are the 2026-12-04 build's, and `mic_server`'s is the list the 1.0.0 tree's
+gives; the glibc floor was read from the 2026-11-07 build, in ubuntu:24.04 before rc.15,
+and not read again. A tag builds on the runner's image, whose glibc and toolchain may
 differ, and the listing step prints that build's own result.
 
 ## The licence gate

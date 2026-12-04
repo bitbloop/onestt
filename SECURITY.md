@@ -16,7 +16,7 @@ acknowledgement, not a schedule.
 | version | supported |
 |---|---|
 | the tip of the default branch | yes |
-| `v1.0.1` | yes |
+| `v1.0.2` | yes |
 | anything else | no |
 
 `1.0.0` has no tag; `1.0.1` is the same code with the toolchain pinned.

@@ -12,3 +12,7 @@
 *.mp3 binary
 *.m4a binary
 *.wav binary
+
+# A model is weights: `vad.rs` embeds `silero_vad.onnx` byte for byte, and a line-ending
+# rewrite through it is a different graph.
+*.onnx binary

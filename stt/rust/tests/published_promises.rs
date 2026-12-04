@@ -26,7 +26,7 @@ fn declared_rust_version(manifest: &Path) -> Option<String> {
 }
 
 /// Every Rust version a document names. Spaces, `*` and backticks between the word and
-/// the number are skipped, for the README's `**Rust 1.88**`. A "Rust" with no number is
+/// the number are skipped, for the README's `**Rust 1.92**`. A "Rust" with no number is
 /// prose about the language, and a closing period is not part of the number.
 fn rust_versions_named(text: &str) -> Vec<String> {
     let mut found = Vec::new();

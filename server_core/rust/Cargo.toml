@@ -2,7 +2,7 @@
 # Qualified with the repository's name: `server_core` is a role another tree can ship a
 # crate for too, and one consumer can link both.
 name = "onestt_server_core"
-version = "1.0.1"
+version = "1.0.2"
 description = "Server identity, module probing, singleton bring-up and console-free child spawning."
 edition.workspace = true
 rust-version.workspace = true

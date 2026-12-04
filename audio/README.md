@@ -25,6 +25,7 @@ audio/
                                Mutex is the echo suppression (gotcha 1)
     src/vad.rs                 RustVad: Silero V5 through ONNX Runtime. Send/Sync, and
                                one thread owns it for the loop's timing (gotcha 3)
+    src/silero_vad.onnx        the Silero VAD v5.1.2 model (MIT) vad.rs embeds
     src/vad_thread.rs          the dedicated OS thread: frames, onset, pre-roll (the
                                audio from before the onset, sent in front of the
                                utterance), the assembled utterance on offset

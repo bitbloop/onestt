@@ -1,6 +1,6 @@
 [package]
 name = "audio_core"
-version = "1.0.1"
+version = "1.0.2"
 description = "Microphone capture with Silero VAD, and the one server that owns the device."
 edition.workspace = true
 rust-version.workspace = true
@@ -23,10 +23,15 @@ cpal = { version = "0.17", optional = true }
 # must never block.
 ringbuf = { version = "0.4", optional = true }
 
-# Silero VAD V5. Pulls `ort`, which links the ONNX runtime library statically and, on
-# Windows, places `DirectML.dll` beside the build output (docs/history.md, section
-# "Gotchas").
-voice_activity_detector = { version = "0.2", optional = true }
+# Runs Silero VAD V5 (`src/vad.rs`). `ort` links the ONNX runtime library statically and,
+# on Windows, places `DirectML.dll` in `target/<profile>/` beside `mic_server`
+# (docs/history.md, section "Gotchas"). Pinned exactly: a caret on a release candidate
+# accepts the next one, whose API and build script are not this one's, and the build
+# script of 2.0.0-rc.15 finds `target/<profile>/` under Cargo 1.100's build-dir layout.
+# Its default features but `ndarray`, which `vad.rs` does not use.
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = [
+    "std", "tracing", "download-binaries", "tls-native", "copy-dylibs", "api-31",
+] }
 
 # `mpsc` carries VAD events; `server` and `client` add the runtime. The VAD loop is an OS
 # thread (docs/history.md, section "The VAD loop is an OS thread, not a tokio task").
@@ -58,13 +63,19 @@ futures-util = { version = "0.3", optional = true }
 # clients share one copy; axum brings its own.
 tokio-tungstenite = { version = "0.26", optional = true }
 
+# `mic` holds COM for the process before cpal enumerates devices (docs/history.md, section
+# "cpal's device enumerator dies with the first thread that asks (2026-12-04)"). The
+# version `onestt_server_core` already links.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Com"], optional = true }
+
 [features]
 # Capture is on by default, so `cargo test` here covers the whole crate and an
 # in-process consumer gets the device by depending normally.
 default = ["capture"]
 
 # The microphone half, everything that links cpal: `mic`, `vad`, `vad_thread`, `capture`.
-capture = ["dep:cpal", "dep:ringbuf", "dep:voice_activity_detector"]
+capture = ["dep:cpal", "dep:ringbuf", "dep:ort", "dep:windows-sys"]
 
 host = ["dep:figment", "dep:tracing-subscriber"]
 server = ["capture", "host", "dep:axum", "dep:futures-util", "tokio/full"]

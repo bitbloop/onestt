@@ -1511,6 +1511,139 @@ builds every checkout with it. The `rust-version` floor stays 1.88. With the pin
 installed 1.99.1 by itself on the laptop and in the container, and the full gate passed on
 both.
 
+## Silero on ort 2.0.0-rc.15, for Cargo 1.100's build directory (2026-12-04)
+
+On the 1.0.0 tree the Windows job of CI run 47332504670 failed at its first step that
+compiles, clippy's `incompatible_msrv` line, with exit 101; the Linux job passed. Cargo
+1.100 puts a build script's output one directory deeper: a check of `audio_core` gave
+`OUT_DIR` as `target/<profile>/build/ort-sys/<hash>/out` on Rust 1.100.0, where 1.99.1 gave
+`target/<profile>/build/ort-sys-<hash>/out`. `ort-sys` 2.0.0-rc.10, which
+`voice_activity_detector` 0.2.1 pinned exactly, goes three directories up from `OUT_DIR` for
+the directory to place `DirectML.dll` in, then into its `examples` and `deps`. Under the new
+layout that is `target/<profile>/build`, which has no `examples`, and the symlink's
+`unwrap()` panics (its build.rs, line 129; on a Windows host the copy fallback's, line
+126). `ort-sys` 2.0.0-rc.15 goes up three, or four where the directory two up is named
+`ort-sys`, so it finds `target/<profile>` under either layout.
+
+`voice_activity_detector` has no release after 0.2.1, so `RustVad` runs Silero on `ort`
+directly (`audio/rust/src/vad.rs`), with the model bytes that crate embedded, now
+`audio/rust/src/silero_vad.onnx`, and the session it built: one per process, one intra-op
+and one inter-op thread, graph optimisation `All`. That is `ORT_ENABLE_ALL`, the level
+rc.10's `Level3` passed; rc.15's `Level3` is `ORT_ENABLE_LAYOUT`. `ort` 2.0.0-rc.15 declares
+Rust 1.92, which is the floor now, and brings ONNX Runtime 1.31.0 where rc.10 brought
+1.22.0. With `ort` moved, the 1.99.1 pin of
+[the section above](#cargo-1100-breaks-the-ort-build-on-windows-2026-12-04) has gone:
+the tree has no `rust-toolchain.toml`, so rustup builds it on the toolchain it has.
+
+The check, in `rust:1-trixie` (`sha256:8fc1fffca677`, 8 CPUs) as root, each tree extracted
+from git into the container, the toolchains from rustup:
+
+| tree | Rust | `cargo check --locked -p audio_core --features server --target x86_64-pc-windows-msvc` | where `DirectML.dll` landed, under `target/x86_64-pc-windows-msvc/` |
+|---|---|---|---|
+| 1.0.0, `ort-sys` rc.10 | 1.100.0 | 101 after 15.9 s: `failed to run custom build command for ort-sys v2.0.0-rc.10`, the panic at build.rs 129:66 | `debug/build/` alone |
+| 1.0.0 | 1.99.1 | 0, 10.9 s | `debug/`, `debug/deps/`, `debug/examples/` |
+| this change, `ort-sys` rc.15 | 1.100.0 | 0, 12.2 s | `debug/` alone |
+| this change | 1.92.0 | 0, 9.9 s | `debug/`, `debug/deps/`, `debug/examples/` |
+
+The check runs the build script on Linux, so it takes the script's Unix branch and links
+nothing. The placed `DirectML.dll` hashes to `9c9e6d82…2da1`, the file rc.10's archive
+carried too, version 1.15.4.0.
+
+**The probabilities.** One probe, built twice in release in the `onestt-leg` image
+(`sha256:3fb15a0dbd16`, Rust 1.99.1): against the 1.0.0 tree's `audio_core`
+(`voice_activity_detector` 0.2.1, ONNX Runtime 1.22.0) and against this change's (1.31.0).
+Each fed every 512-sample frame of whisper.cpp's `jfk.wav`, 344 frames with the last one
+padded, to one `RustVad::new(16000, 512, 0.5)` in order:
+
+| | ONNX Runtime 1.22.0 | 1.31.0 |
+|---|---|---|
+| frames above 0.5 | 205 | 205 |
+| lowest, highest | 0.004385, 0.997408 | 0.004385, 0.997408 |
+
+The largest difference of one frame is 2.98e-7 (frame 115, 0.709365 under both), the mean
+4.5e-8, and 165 frames agree to nine decimals. No frame's decision at `AudioConfig`'s 0.5
+differs: on this recording, the thresholds and timings calibrated on 1.22 read the same on
+1.31.
+
+**The cost of a frame.** The method of
+[the 2026-12-02 section](#a-silero-frame-costs-about-50-us-2026-12-02): 100 calls of
+`RustVad::predict` to warm, then 2000 timed, on one frame of 512 samples of uniform noise.
+Each run is a process of its own, the two builds alternating, in one container at a load
+average of 1.77:
+
+| run | 1.22.0 mean | median | 99th percentile | 1.31.0 mean | median | 99th percentile |
+|---|---|---|---|---|---|---|
+| 1 | 54.5 us | 51.5 us | 85.7 us | 51.1 us | 48.1 us | 82.7 us |
+| 2 | 51.4 us | 48.4 us | 86.8 us | 51.5 us | 48.3 us | 85.9 us |
+| 3 | 53.9 us | 51.0 us | 85.2 us | 50.8 us | 47.9 us | 82.3 us |
+| 4 | 54.3 us | 48.8 us | 121.1 us | 52.9 us | 49.1 us | 87.0 us |
+
+About 50 us still, on either runtime.
+
+**The Linux release builds.** `release.yml`'s two builds as written, in `rust:1-trixie` with
+`libasound2-dev`, on its stable, Rust 1.100.0: exit 0 after 21.0 and 9.0 s. The listing
+step printed (mode, size, name):
+
+```
+drwxr-xr-x     4096 build
+drwxr-xr-x     4096 examples
+drwxr-xr-x     4096 incremental
+-rw-r--r--  2909646 libstt_core.rlib
+-rwxr-xr-x  37457440 mic_server
+-rwxr-xr-x   5642632 onestt
+-rwxr-xr-x   8023824 stt_mcp
+-rwxr-xr-x   5123088 stt_server
+```
+
+No shared object, and under the new layout no `deps` directory. `readelf -d` gives
+`mic_server` `libstdc++.so.6`, `libasound.so.2`, `libgcc_s.so.1`, `libm.so.6`, `libc.so.6`
+and the loader, the list the 1.0.0 tree's `mic_server` gives built in the same container,
+at 33,886,440 bytes: ONNX Runtime 1.31 adds 3,571,000 bytes, 10.5 %. The three `stt_core`
+binaries need `libgcc_s.so.1`, `libm.so.6`, `libc.so.6` and the loader.
+
+**The floor.** The four build lines of README.md's Install, as written, on Rust 1.92.0 from
+rustup, in a fresh copy of the tree in the same container: exit 0 for each, after 10.8,
+14.8, 6.8 and 6.9 s, with the registry and the ONNX Runtime download already in the
+container from the builds above. `Cargo.lock` was left as it was, and `target/release`
+held `stt_server` 4,999,888 bytes, `stt_mcp` 7,578,424, `onestt` 5,454,232 and `mic_server`
+37,352,608, with no shared object beside them.
+
+**Windows.** On the Windows laptop of the microphone runs (Windows 10.0.26300), with the
+COM hold of
+[the section below](#cpals-device-enumerator-dies-with-the-first-thread-that-asks-2026-12-04)
+in the tree, on Rust 1.100.0: the four build lines of README.md's Install exit 0, `ort`
+places `DirectML.dll` in `target/release/` beside `mic_server.exe`, which starts and
+listens, and `onestt --version` answers `onestt 1.0.2`. The twelve lines of
+CONTRIBUTING.md's gate ran green with `target\debug` on `PATH`, and
+`cargo test -p audio_core` passed its 67 without it too, the laptop having a
+`DirectML.dll` in System32. `vad_from_wav` over a 27.75 s synthetic speech file gave the
+nine events and segment lengths the 1.0.0 tree gives on 1.94.0, and on 1.94.0 this tree
+builds `mic_server` with the DLL beside it. The probes, the inputs and every output stay
+outside this repository.
+
+## cpal's device enumerator dies with the first thread that asks (2026-12-04)
+
+The first GitHub run of the Windows suites, on 1.0.1, crashed `cargo test -p audio_core`
+with `STATUS_ACCESS_VIOLATION` (0xc0000005) after 18 of its 67 tests had passed. Among
+them was `capture::tests::start_on_a_missing_device_reports_no_input_device`, the first
+test to ask cpal for a device. Run one test at a time on the same runner, the binary
+crashes in `mic::tests::list_devices_does_not_panic`, the next test to ask. The same
+binary passed 30 runs of 30 on a Windows laptop with audio devices, and 15 of 15 there
+with the Windows Audio and Audio Endpoint Builder services stopped.
+
+cpal 0.17.3 builds its `IMMDeviceEnumerator` once per process (`ENUMERATOR`, a `OnceLock`
+in `src/host/wasapi/device.rs`), inside the single-threaded apartment a thread-local in
+`src/host/wasapi/com.rs` opens on the asking thread and closes with `CoUninitialize` when
+that thread exits. Each test runs on a thread of its own, so the first device test's
+thread exits with what can be the process's last COM apartment, and the next test calls an
+enumerator COM no longer keeps loaded. Why the laptop does not crash is not known.
+
+`mic` takes one hold on the process's multithreaded apartment (`CoIncrementMTAUsage`)
+before its first cpal call and never releases it, so COM stays loaded for the process
+whichever thread asks for a device and whenever it exits. On GitHub's Windows runner the
+hold alone decides it: without it `cargo test -p audio_core` crashed 10 runs of 10, on
+1.0.1 and on 1.0.2, and with it passed 10 of 10 on both.
+
 ---
 
 ## Gotchas
@@ -1536,6 +1669,16 @@ both.
      2026-11-07 in an ubuntu:24.04 container;
      [docs/release.md](release.md#what-the-linux-archive-needs) has the listing and the
      libraries `mic_server` asks of the machine instead.
+   * **A test binary has no DLL beside it from Rust 1.100 on.** Cargo 1.100 runs it from
+     `target/<profile>/build/<package>/<hash>/out/` (measured 2026-12-04 with
+     `cargo test -p audio_core --no-run`), where 1.99 ran it from `target/<profile>/deps/`,
+     and `ort` 2.0.0-rc.15 places the DLL in `target/<profile>/` alone under the new layout
+     ([the 2026-12-04 section](#silero-on-ort-200-rc15-for-cargo-1100s-build-directory-2026-12-04)).
+     `mic_server_log` is unaffected: it starts `CARGO_BIN_EXE_mic_server`, which is in
+     `target/<profile>/` beside the DLL. The other test binaries load the `DirectML.dll` of
+     System32: `windows-latest` has one (10,239,288 bytes, listed 2026-12-04), and so does the
+     laptop, so `ci.yml` sets no `PATH` for it. A Windows without one runs them with
+     `target\debug` on `PATH`.
 2. **A running server holds its own `.exe` open.** On Windows a rebuild then fails with
    `Access is denied` instead of serving stale code. `stt_mcp.exe` is held by every MCP
    client session that started it, so rebuilding it means closing or re-pointing those

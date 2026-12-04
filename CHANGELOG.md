@@ -7,6 +7,21 @@ The three wire protocols are versioned separately, and all three are at 1:
 `hello.protocol` on the worker pipe. [docs/protocol.md](docs/protocol.md) says what each
 one guarantees.
 
+## 1.0.2 — 2026-12-04
+
+* `audio_core` runs Silero on `ort` 2.0.0-rc.15 directly, in place of
+  `voice_activity_detector` 0.2.1, whose `ort` 2.0.0-rc.10 fails to build on Windows under
+  cargo 1.100. The model it embedded, Silero VAD v5.1.2 (MIT), is now
+  `audio/rust/src/silero_vad.onnx`, and the runtime is ONNX Runtime 1.31.0 in place of
+  1.22.0
+  ([docs/history.md](docs/history.md#silero-on-ort-200-rc15-for-cargo-1100s-build-directory-2026-12-04)).
+* The Rust floor is 1.92, which `ort` 2.0.0-rc.15 declares. `rust-toolchain.toml` is gone,
+  so rustup builds on the toolchain it has.
+* On Windows, `audio_core` holds COM for the process before cpal asks for a device. cpal
+  0.17 keeps its device enumerator in the COM apartment of the first thread that asks, and
+  GitHub's Windows runner crashed the audio tests once that thread had exited
+  ([docs/history.md](docs/history.md#cpals-device-enumerator-dies-with-the-first-thread-that-asks-2026-12-04)).
+
 ## 1.0.1 — 2026-12-04
 
 * `rust-toolchain.toml` pins the toolchain at 1.99.1. On cargo 1.100 the build step of

@@ -1,8 +1,0 @@
-# Cargo 1.100 builds a package's script output one directory deeper, and ort-sys
-# 2.0.0-rc.10, which voice_activity_detector 0.2.1 pins, then fails on Windows to copy
-# DirectML.dll (docs/history.md, section "Cargo 1.100 breaks the ort build on Windows
-# (2026-12-04)"). 1.99.1 is the toolchain the 1.0.0 gate passed on. rustup reads this
-# file; a cargo without rustup ignores it.
-[toolchain]
-channel = "1.99.1"
-components = ["clippy"]

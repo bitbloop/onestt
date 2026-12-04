@@ -11,9 +11,9 @@ members = [
 
 [workspace.package]
 edition = "2024"
-# Let-chains (`if let … && …`) stabilised in 1.88, so an older toolchain reports the
-# version instead of a syntax error.
-rust-version = "1.88"
+# `ort` 2.0.0-rc.15, which `audio_core` runs Silero on, declares 1.92, the highest
+# `rust-version` in `Cargo.lock`, so no older toolchain builds `mic_server`.
+rust-version = "1.92"
 license = "MIT"
 repository = "https://github.com/bitbloop/onestt"
 # The crates depend on each other by `path`, which a registry does not accept.

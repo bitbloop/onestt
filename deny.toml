@@ -25,18 +25,18 @@ allow = [
     "BSD-3-Clause",
     # `unicode-ident` is `(MIT OR Apache-2.0) AND Unicode-3.0`, for its data tables.
     "Unicode-3.0",
-    # `zlib-rs`, a build dependency of `ort-sys`, which unpacks the ONNX Runtime archive.
-    "Zlib",
-    # `webpki-root-certs`, the root certificates `ort-sys` fetches that archive over.
+    # `webpki-root-certs`, the root certificates `ort-sys` fetches the ONNX Runtime archive
+    # over.
     "CDLA-Permissive-2.0",
+    # `hmac-sha256`, a build dependency of `ort-sys`, which checks that archive's hash.
+    "ISC",
 ]
 
 # No GPL, LGPL or AGPL. `r-efi` offers `LGPL-2.1-or-later` as one of three alternatives,
 # and MIT is the one taken.
 
 # The value cargo-deny's documentation suggests for asking rather than guessing (default
-# 0.8). `voice_activity_detector` declares only `license-file`: matched as MIT, and
-# warned `no-license-field` on every run.
+# 0.8), for a crate that declares only a `license-file`.
 confidence-threshold = 0.93
 
 [bans]
