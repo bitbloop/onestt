@@ -1,6 +1,6 @@
 [package]
 name = "audio_core"
-version = "1.0.0"
+version = "1.0.1"
 description = "Microphone capture with Silero VAD, and the one server that owns the device."
 edition.workspace = true
 rust-version.workspace = true

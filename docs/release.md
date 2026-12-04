@@ -51,7 +51,7 @@ from these steps, unpacked outside any checkout, on both platforms:
   holding python/worker_stt.py`, with `/` for the `\` on Linux. An installed `stt_server`
   refuses the same way, for the same reason, and [README.md](../README.md#install) states
   it. The archive is the four binaries; the worker comes from a checkout.
-* `onestt --version` answers `onestt 1.0.0`.
+* `onestt --version` answers `onestt 1.0.1`.
 
 **What the Windows archive assumes about the machine.** All four executables import
 `VCRUNTIME140.dll`, and `mic_server.exe` also imports `MSVCP140.dll`, `MSVCP140_1.dll` and
@@ -196,8 +196,8 @@ run from the unpacked archive:
   they run, after the loader prints one line to stderr, ``weak version `GLIBC_2.39' not
   found``. No glibc older than 2.34 was run; that floor is read from the version table.
 
-These are the container's build. A tag builds on the runner's image, whose glibc and
-toolchain may differ, and the listing step prints that build's own result.
+These are the container's build. A tag builds on the runner's image, whose glibc may
+differ, and the listing step prints that build's own result.
 
 ## The licence gate
 

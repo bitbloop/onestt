@@ -16,10 +16,10 @@ acknowledgement, not a schedule.
 | version | supported |
 |---|---|
 | the tip of the default branch | yes |
+| `v1.0.1` | yes |
 | anything else | no |
 
-`1.0.0` is not released yet. Once there are tags, this table names the ones that still get
-fixes.
+`1.0.0` has no tag; `1.0.1` is the same code with the toolchain pinned.
 
 ## What this software is, for the purpose of judging a report
 

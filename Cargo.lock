@@ -71,7 +71,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio_core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "axum",
  "cpal",
@@ -1220,7 +1220,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "onestt_server_core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "fs4",
  "libc",
@@ -1232,7 +1232,7 @@ dependencies = [
 
 [[package]]
 name = "onestt_worker_core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "onestt_server_core",
  "serde_json",
@@ -1905,7 +1905,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "stt_core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "audio_core",
  "axum",

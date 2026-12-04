@@ -2,7 +2,8 @@
 # No fmt or clippy style gate (this tree's style is its own), no release build (the suites
 # compile every target), and no licence check (`deny.yml`).
 #
-# The toolchain is the runner image's stable Rust, printed so a change shows in the log.
+# The toolchain is the one rust-toolchain.toml pins, which rustup installs, printed so a
+# change shows in the log.
 # Every `run:` line was run before it was written: on Windows, and on 2026-11-07 in an
 # ubuntu:24.04 container with Python 3.12, libasound2-dev and Rust 1.99.1 with clippy,
 # where all twelve were green.

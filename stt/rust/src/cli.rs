@@ -296,7 +296,7 @@ mod tests {
             // The command line itself was refused, so the answer is about `onestt`. The
             // sentence is `clap`'s own first line, copied from a terminal.
             failed("onestt", "unrecognized subcommand 'nonsense'", exit::USAGE),
-            version("1.0.0"),
+            version("1.0.1"),
             // The opening of `onestt --help`, cut inside its second paragraph. `-h`
             // prints a shorter summary in an answer of the same shape.
             help(

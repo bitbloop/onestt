@@ -59,8 +59,11 @@ stops it.
 ## Requirements
 
 * **Rust 1.88** or newer, and a C toolchain, which Rust links with on Linux:
-  `apt install build-essential` on Ubuntu. CI builds on stable, and clippy's
-  `incompatible_msrv` lint flags a standard-library API newer than that floor.
+  `apt install build-essential` on Ubuntu. `rust-toolchain.toml` pins 1.99.1, which rustup
+  installs at the first build: cargo 1.100 breaks the Windows build of `mic_server`
+  ([docs/history.md](docs/history.md#cargo-1100-breaks-the-ort-build-on-windows-2026-12-04)).
+  CI builds on that pin, and clippy's `incompatible_msrv` lint flags a standard-library API
+  newer than the floor.
 * **Python 3.12** or newer, with `stt/requirements.txt`, for `stt_server` alone; its
   absolute path is a setting ([Install](#install)). On Ubuntu, the venv that holds them
   needs `apt install python3-venv`. `mic_server` and every client are Rust alone.

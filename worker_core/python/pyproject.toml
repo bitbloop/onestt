@@ -13,7 +13,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "worker-proto"
-version = "1.0.0"
+version = "1.0.1"
 description = "The JSON-line protocol a Rust host and a Python worker speak: the hello handshake, one verdict per request (the done line that ends each answer, carrying ok), and a stdout that stays the protocol channel."
 # Inline, because hatchling refuses a readme outside the project directory and the
 # module's manual is one level up.

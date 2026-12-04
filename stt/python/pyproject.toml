@@ -13,7 +13,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stt-worker"
-version = "1.0.0"
+version = "1.0.1"
 description = "The Python half of a speech-to-text server: faster-whisper on the CPU, the gating rules, and the worker that answers the JSON-line protocol."
 # Inline, because hatchling refuses a readme outside the project directory and the
 # module's manual is one level up.
@@ -32,7 +32,7 @@ keywords = ["stt", "speech-to-text", "whisper", "faster-whisper", "worker"]
 
 # No extras and no `device`: one backend, faster-whisper on the CPU.
 dependencies = [
-    "worker-proto==1.0.0",
+    "worker-proto==1.0.1",
     "faster-whisper==1.2.1",
     "numpy>=1.24,<3",
     "av>=11",

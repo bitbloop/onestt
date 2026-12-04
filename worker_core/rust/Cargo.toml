@@ -2,7 +2,7 @@
 # Qualified with the repository's name: `worker_core` is a role another tree can ship a
 # crate for too, and one consumer can link both.
 name = "onestt_worker_core"
-version = "1.0.0"
+version = "1.0.1"
 description = "The Python-subprocess layer: a JSON-lines pipe, bounded reads and crash recovery."
 edition.workspace = true
 rust-version.workspace = true

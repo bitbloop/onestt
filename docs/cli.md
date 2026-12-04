@@ -89,7 +89,7 @@ One line per answer, as it is printed (keys come out alphabetically):
 {"command":"transcribe","error":"C:\\Users\\you\\nope.wav: The system cannot find the file specified. (os error 2)","ok":false,"text":"C:\\Users\\you\\nope.wav: The system cannot find the file specified. (os error 2)"}
 {"command":"listen","error":"cannot reach the mic server at ws://127.0.0.1:41772/ws: Connection refused","ok":false,"text":"cannot reach the mic server at ws://127.0.0.1:41772/ws: Connection refused"}
 {"command":"onestt","error":"unrecognized subcommand 'nonsense'","ok":false,"text":"unrecognized subcommand 'nonsense'"}
-{"command":"version","ok":true,"text":"onestt 1.0.0","version":"1.0.0"}
+{"command":"version","ok":true,"text":"onestt 1.0.1","version":"1.0.1"}
 {"command":"help","ok":true,"text":"Local speech to text over the two servers this repository ships.\n\nBoth verbs hold no model and open no device: …"}
 ```
 

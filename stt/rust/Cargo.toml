@@ -1,6 +1,6 @@
 [package]
 name = "stt_core"
-version = "1.0.0"
+version = "1.0.1"
 description = "Speech to text over a faster-whisper worker: a singleton server, a client and an MCP binary."
 edition.workspace = true
 rust-version.workspace = true

@@ -1491,6 +1491,26 @@ test fails where a server holds a caller's stream. The Windows arm is compiled a
 for `x86_64-pc-windows-msvc` on Linux; its first run, and the test's first run against the
 leak it was written for, is CI's `windows-latest` leg.
 
+## Cargo 1.100 breaks the ort build on Windows (2026-12-04)
+
+The first CI run of the public tree failed on `windows-latest` at its first compiling step,
+on Rust 1.100.0, while the Linux leg and `cargo deny` passed. `ort-sys` 2.0.0-rc.10, which
+`voice_activity_detector` 0.2.1 pins exactly, takes `OUT_DIR.ancestors().nth(3)` as the
+target directory and copies `DirectML.dll` into it and into its `examples/` and `deps/`.
+Cargo 1.100 puts a package's script output one directory deeper,
+`target/<profile>/build/<package>/<hash>/out`, so that directory is `target/<profile>/build`,
+which has no `examples/`, and the build script panics at `build.rs:126` with "The system
+cannot find the path specified". On Linux the script copies nothing.
+
+Reproduced on a Windows laptop: `cargo +1.100.0 build --release --features server --bin
+mic_server --manifest-path audio/rust/Cargo.toml` fails the same way, and the same tree
+builds on 1.94.0 there and on 1.99.1 in a container. `voice_activity_detector` has no
+release past 0.2.1, so moving `ort` means replacing that crate. Until then
+`rust-toolchain.toml` pins 1.99.1, the toolchain the 1.0.0 gate passed on, and rustup
+builds every checkout with it. The `rust-version` floor stays 1.88. With the pin, rustup
+installed 1.99.1 by itself on the laptop and in the container, and the full gate passed on
+both.
+
 ---
 
 ## Gotchas

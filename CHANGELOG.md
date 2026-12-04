@@ -7,9 +7,16 @@ The three wire protocols are versioned separately, and all three are at 1:
 `hello.protocol` on the worker pipe. [docs/protocol.md](docs/protocol.md) says what each
 one guarantees.
 
-## 1.0.0 — unreleased
+## 1.0.1 — 2026-12-04
 
-The first release.
+* `rust-toolchain.toml` pins the toolchain at 1.99.1. On cargo 1.100 the build step of
+  `ort`, which places `DirectML.dll` beside `mic_server`, fails on Windows
+  ([docs/history.md](docs/history.md#cargo-1100-breaks-the-ort-build-on-windows-2026-12-04)).
+  Only the version changed in the code.
+
+## 1.0.0 — 2026-12-03
+
+The first release, published without a tag: its Windows build fails on cargo 1.100.
 
 Contains:
 
