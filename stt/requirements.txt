@@ -10,7 +10,7 @@
 faster-whisper==1.2.1
 
 # The worker pipe carries float32 PCM.
-numpy>=1.24,<3
+numpy>=2.5.5,<3
 
 # The resample to 16 kHz, through libswresample as faster-whisper's decode_audio does.
 # faster-whisper 1.2.1 already depends on it with this specifier.
