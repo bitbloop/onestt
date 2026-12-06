@@ -84,7 +84,6 @@ pub async fn ensure_started(id: &ServerId, cfg: Bootstrap<'_>) -> Result<(), Str
     let lock_path = cfg.state_dir.join("start.lock");
     let deadline = Instant::now() + cfg.start_timeout;
     let lock = {
-        use fs4::fs_std::FileExt;
         let f = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -92,8 +91,8 @@ pub async fn ensure_started(id: &ServerId, cfg: Bootstrap<'_>) -> Result<(), Str
             .truncate(false)
             .open(&lock_path)
             .map_err(|e| format!("start lock {}: {e}", lock_path.display()))?;
-        match f.try_lock_exclusive() {
-            Ok(true) => Some(f),
+        match f.try_lock() {
+            Ok(()) => Some(f),
             // Another process is starting it: wait for that server.
             _ => None,
         }

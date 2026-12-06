@@ -19,6 +19,23 @@ updates:
       cargo-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    # Bumps this tree refuses, each for a reason a bot cannot see.
+    ignore:
+      # axum 0.8's `ws` links 0.29, and the lock holds one copy. It moves when axum does.
+      - dependency-name: "tokio-tungstenite"
+        versions: [">= 0.30"]
+      # 0.61 is the copy tokio, mio, socket2 and rustix link.
+      - dependency-name: "windows-sys"
+        versions: [">= 0.62"]
+      # 0.8 is the copy figment already brings (stt/rust/Cargo.toml, dev-dependencies).
+      - dependency-name: "toml"
+        versions: [">= 0.9"]
+      # On the microphone's path. CI opens no device, so a bump is proven by hand on a live
+      # one first.
+      - dependency-name: "cpal"
+        versions: [">= 0.18"]
+      - dependency-name: "ringbuf"
+        versions: [">= 0.5"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -36,6 +53,10 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
+    # A pull request only when a release falls outside a range. A floor raised in
+    # stt/requirements.txt alone fails stt/python/test_packaging.py, which holds it equal to
+    # stt/python/pyproject.toml.
+    versioning-strategy: "increase-if-necessary"
     commit-message:
       prefix: "fix"
     ignore:

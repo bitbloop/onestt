@@ -36,18 +36,18 @@ reads from the published manifests.
 Measured from the tree's `Cargo.lock` when this file was written:
 
 ```
-cargo tree --all-features -e normal --prefix none      # 168 crate versions linked, on Windows
+cargo tree --all-features -e normal --prefix none      # 167 crate versions linked, on Windows
 cargo metadata --all-features --format-version 1       # their `license` fields
 ```
 
-The 168 and the table below are the Windows target's, which `--target
+The 167 and the table below are the Windows target's, which `--target
 x86_64-pc-windows-msvc` gives from any host. On Linux x86_64 the same `cargo tree` links
-161 versions under 154 names (measured 2026-12-06): the fifteen `windows*` versions drop
-out and eight Linux crates, `alsa` and `rustix` among them, come in.
+158 versions under 151 names (measured 2026-12-06): the fifteen `windows*` versions drop
+out and six Linux crates, `alsa` and `libc` among them, come in.
 
 | crates | licence |
 |---|---|
-| 105 | `MIT OR Apache-2.0` |
+| 104 | `MIT OR Apache-2.0` |
 | 38 | `MIT` |
 | 6 | `Apache-2.0 OR MIT` (the same pair, written the other way round) |
 | 5 | `Apache-2.0` |
@@ -62,7 +62,7 @@ out and eight Linux crates, `alsa` and `rustix` among them, come in.
 
 The count is of crate *versions*, which is what a licence attaches to: eight names
 (`base64`, `block-buffer`, `cpufeatures`, `crypto-common`, `digest`, `getrandom`, `syn`,
-`windows-sys`) are linked at two versions each, so 168 versions are 160 names. Four of
+`windows-sys`) are linked at two versions each, so 167 versions are 159 names. Four of
 them are this repository's own crates and are covered by `LICENSE`.
 
 ### Every crate whose licence is not the plain `MIT OR Apache-2.0` pair
@@ -98,7 +98,7 @@ change.
 
 ### Every crate in `Cargo.lock`
 
-This list is what `Cargo.lock` **resolves**, 291 versions under 267 names, which is more
+This list is what `Cargo.lock` **resolves**, 290 versions under 266 names, which is more
 than the linked counts above: a lock carries every platform's crates (`objc2-*` and
 `coreaudio-rs` for macOS, `ndk` and `jni` for Android, `wasm-bindgen` for the web), the
 build dependencies that fetch, check and unpack the ONNX Runtime (`ureq`, `native-tls`,
@@ -110,9 +110,9 @@ Four of the names below are this repository's own crates and are covered by `LIC
 Grouped by the `license` field each package's own manifest declares, keyed by the names in
 the lock:
 
-**`MIT OR Apache-2.0`** (143)
+**`MIT OR Apache-2.0`** (142)
 
-> `anstyle`, `base64`, `bitflags`, `block-buffer`, `bumpalo`, `cc`, `cfg-if`, `chrono`, `clap`, `clap_builder`, `clap_derive`, `clap_lex`, `core-foundation`, `core-foundation-sys`, `cpufeatures`, `crossbeam-utils`, `crypto-common`, `dasp_sample`, `digest`, `dyn-clone`, `errno`, `figment`, `find-msvc-tools`, `form_urlencoded`, `fs4`, `futures`, `futures-channel`, `futures-core`, `futures-executor`, `futures-io`, `futures-macro`, `futures-sink`, `futures-task`, `futures-util`, `getrandom`, `hashbrown`, `heck`, `http`, `httparse`, `httpdate`, `hybrid-array`, `itoa`, `jni-sys`, `jni-sys-macros`, `js-sys`, `lazy_static`, `libc`, `lock_api`, `log`, `mime`, `native-tls`, `ndarray`, `ndk`, `ndk-context`, `ndk-sys`, `num-complex`, `num-derive`, `num-integer`, `num-traits`, `once_cell`, `openssl-probe`, `ort`, `ort-sys`, `parking_lot`, `parking_lot_core`, `pastey`, `pear`, `pear_codegen`, `percent-encoding`, `pkg-config`, `ppv-lite86`, `proc-macro-crate`, `proc-macro2`, `quote`, `rand`, `rand_chacha`, `rand_core`, `ref-cast`, `ref-cast-impl`, `regex-automata`, `regex-syntax`, `rustls-pki-types`, `rustversion`, `scopeguard`, `security-framework`, `security-framework-sys`, `serde`, `serde_core`, `serde_derive`, `serde_derive_internals`, `serde_json`, `serde_path_to_error`, `serde_spanned`, `sha1`, `sha2`, `shlex`, `signal-hook-registry`, `smallvec`, `socket2`, `syn`, `tempfile`, `thiserror`, `thiserror-impl`, `thread_local`, `toml`, `toml_datetime`, `toml_edit`, `toml_parser`, `toml_write`, `tungstenite`, `typenum`, `uncased`, `ureq`, `ureq-proto`, `utf8-zero`, `wasm-bindgen`, `wasm-bindgen-futures`, `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `web-sys`, `windows`, `windows-collections`, `windows-core`, `windows-future`, `windows-implement`, `windows-interface`, `windows-link`, `windows-numerics`, `windows-result`, `windows-strings`, `windows-sys`, `windows-targets`, `windows-threading`, `windows_aarch64_gnullvm`, `windows_aarch64_msvc`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnu`, `windows_x86_64_gnullvm`, `windows_x86_64_msvc`, `yansi`
+> `anstyle`, `base64`, `bitflags`, `block-buffer`, `bumpalo`, `cc`, `cfg-if`, `chrono`, `clap`, `clap_builder`, `clap_derive`, `clap_lex`, `core-foundation`, `core-foundation-sys`, `cpufeatures`, `crossbeam-utils`, `crypto-common`, `dasp_sample`, `digest`, `dyn-clone`, `errno`, `figment`, `find-msvc-tools`, `form_urlencoded`, `futures`, `futures-channel`, `futures-core`, `futures-executor`, `futures-io`, `futures-macro`, `futures-sink`, `futures-task`, `futures-util`, `getrandom`, `hashbrown`, `heck`, `http`, `httparse`, `httpdate`, `hybrid-array`, `itoa`, `jni-sys`, `jni-sys-macros`, `js-sys`, `lazy_static`, `libc`, `lock_api`, `log`, `mime`, `native-tls`, `ndarray`, `ndk`, `ndk-context`, `ndk-sys`, `num-complex`, `num-derive`, `num-integer`, `num-traits`, `once_cell`, `openssl-probe`, `ort`, `ort-sys`, `parking_lot`, `parking_lot_core`, `pastey`, `pear`, `pear_codegen`, `percent-encoding`, `pkg-config`, `ppv-lite86`, `proc-macro-crate`, `proc-macro2`, `quote`, `rand`, `rand_chacha`, `rand_core`, `ref-cast`, `ref-cast-impl`, `regex-automata`, `regex-syntax`, `rustls-pki-types`, `rustversion`, `scopeguard`, `security-framework`, `security-framework-sys`, `serde`, `serde_core`, `serde_derive`, `serde_derive_internals`, `serde_json`, `serde_path_to_error`, `serde_spanned`, `sha1`, `sha2`, `shlex`, `signal-hook-registry`, `smallvec`, `socket2`, `syn`, `tempfile`, `thiserror`, `thiserror-impl`, `thread_local`, `toml`, `toml_datetime`, `toml_edit`, `toml_parser`, `toml_write`, `tungstenite`, `typenum`, `uncased`, `ureq`, `ureq-proto`, `utf8-zero`, `wasm-bindgen`, `wasm-bindgen-futures`, `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `web-sys`, `windows`, `windows-collections`, `windows-core`, `windows-future`, `windows-implement`, `windows-interface`, `windows-link`, `windows-numerics`, `windows-result`, `windows-strings`, `windows-sys`, `windows-targets`, `windows-threading`, `windows_aarch64_gnullvm`, `windows_aarch64_msvc`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnu`, `windows_x86_64_gnullvm`, `windows_x86_64_msvc`, `yansi`
 
 **`MIT`** (48)
 
