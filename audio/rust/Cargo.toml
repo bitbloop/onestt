@@ -61,7 +61,7 @@ futures-util = { version = "0.3", optional = true }
 # ── `client` feature: subscribing instead of capturing ──────────────────────
 # `src/client.rs`, a WebSocket subscriber. Same version as `stt_core`'s client and axum's
 # `ws`, so the lock holds one copy.
-tokio-tungstenite = { version = "0.29", optional = true }
+tokio-tungstenite = { version = "0.30", optional = true }
 
 # `mic` holds COM for the process before cpal enumerates devices (docs/history.md, section
 # "cpal's device enumerator dies with the first thread that asks (2026-12-04)"). The
