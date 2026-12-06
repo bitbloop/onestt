@@ -36,39 +36,40 @@ reads from the published manifests.
 Measured from the tree's `Cargo.lock` when this file was written:
 
 ```
-cargo tree --all-features -e normal --prefix none      # 159 crate versions linked, on Windows
+cargo tree --all-features -e normal --prefix none      # 168 crate versions linked, on Windows
 cargo metadata --all-features --format-version 1       # their `license` fields
 ```
 
-The 159 and the table below are the Windows target's, which `--target
+The 168 and the table below are the Windows target's, which `--target
 x86_64-pc-windows-msvc` gives from any host. On Linux x86_64 the same `cargo tree` links
-152 versions under 147 names (measured 2026-12-04): the fifteen `windows*` versions drop
+161 versions under 154 names (measured 2026-12-06): the fifteen `windows*` versions drop
 out and eight Linux crates, `alsa` and `rustix` among them, come in.
 
 | crates | licence |
 |---|---|
-| 101 | `MIT OR Apache-2.0` |
-| 39 | `MIT` |
-| 5 | `Apache-2.0 OR MIT` (the same pair, written the other way round) |
+| 105 | `MIT OR Apache-2.0` |
+| 38 | `MIT` |
+| 6 | `Apache-2.0 OR MIT` (the same pair, written the other way round) |
+| 5 | `Apache-2.0` |
 | 4 | `MIT/Apache-2.0` (the same pair, old syntax) |
-| 4 | `Apache-2.0` |
+| 3 | `Unlicense OR MIT` |
+| 2 | `(MIT OR Apache-2.0) AND Unicode-3.0` |
 | 1 | `Apache-2.0/MIT` |
 | 1 | `Apache-2.0 OR BSL-1.0` |
 | 1 | `BSD-2-Clause OR Apache-2.0 OR MIT` |
 | 1 | `MIT AND BSD-3-Clause` |
-| 1 | `Unlicense OR MIT` |
-| 1 | `(MIT OR Apache-2.0) AND Unicode-3.0` |
+| 1 | `Zlib OR Apache-2.0 OR MIT` |
 
-The count is of crate *versions*, which is what a licence attaches to: six names
-(`base64`, `getrandom`, `syn`, `tokio-tungstenite`, `tungstenite`, `windows-sys`) are
-linked at two versions each, so 159 versions are 153 names. Four of them are this
-repository's own crates and are covered by `LICENSE`.
+The count is of crate *versions*, which is what a licence attaches to: eight names
+(`base64`, `block-buffer`, `cpufeatures`, `crypto-common`, `digest`, `getrandom`, `syn`,
+`windows-sys`) are linked at two versions each, so 168 versions are 160 names. Four of
+them are this repository's own crates and are covered by `LICENSE`.
 
 ### Every crate whose licence is not the plain `MIT OR Apache-2.0` pair
 
-**Apache-2.0 only** — `cpal`, `rmcp`, `rmcp-macros`, `sync_wrapper`, and two build
-dependencies off the linked list: `lzma-rust2`, which unpacks the ONNX Runtime archive,
-and on Linux `openssl`.
+**Apache-2.0 only** — `cpal`, `rmcp`, `rmcp-macros`, `sync_wrapper`,
+`unicode-general-category`, and two build dependencies off the linked list: `lzma-rust2`,
+which unpacks the ONNX Runtime archive, and on Linux `openssl`.
 Apache-2.0 asks that a `NOTICE` file, where one is present, travel with a redistribution.
 A source distribution of this project redistributes none of these crates; a binary
 distribution should carry their text from the versions `Cargo.lock` pins.
@@ -81,14 +82,15 @@ distribution should carry their text from the versions `Cargo.lock` pins.
 | `zerocopy`, `zerocopy-derive` | `BSD-2-Clause OR Apache-2.0 OR MIT` | take MIT |
 | `num_enum`, `num_enum_derive` | `BSD-3-Clause OR MIT OR Apache-2.0` | take MIT |
 | `mach2` | `BSD-2-Clause OR MIT OR Apache-2.0` | take MIT |
-| `aho-corasick`, `byteorder`, `memchr`, `winapi-util` | `Unlicense OR MIT` | take MIT |
+| `aho-corasick`, `byteorder`, `jiff`, `jiff-core`, `jiff-static`, `memchr`, `winapi-util` | `Unlicense OR MIT` | take MIT |
 | `same-file`, `walkdir` | `Unlicense/MIT` | the same, old syntax |
 | `r-efi` | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | take MIT. The one copyleft alternative anywhere in the graph, and it is an alternative |
 | `matchit` | `MIT AND BSD-3-Clause` | both apply; the BSD-3 part is the router table it was derived from |
-| `unicode-ident` | `(MIT OR Apache-2.0) AND Unicode-3.0` | the Unicode data tables carry Unicode's own terms |
+| `unicode-ident`, `unicode-normalization` | `(MIT OR Apache-2.0) AND Unicode-3.0` | the Unicode data tables carry Unicode's own terms |
 | `hmac-sha256` | `ISC` | no alternative offered; a permissive licence of MIT's kind. A build dependency of `ort-sys`, which checks a downloaded archive's hash |
 | `webpki-root-certs` | `CDLA-Permissive-2.0` | a bundle of root certificates, so data rather than code. Same origin: `ort-sys` fetches over TLS |
 | `bytemuck`, `dispatch2`, `objc2-audio-toolbox`, `objc2-avf-audio`, `objc2-core-audio`, `objc2-core-audio-types`, `objc2-core-foundation` | `Zlib OR Apache-2.0 OR MIT` | take MIT. macOS-only, through `cpal` |
+| `tinyvec` | `Zlib OR Apache-2.0 OR MIT` | take MIT |
 | `linux-raw-sys`, `rustix`, `wasi`, `wasip2`, `wit-bindgen` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | take MIT |
 
 The two commands above regenerate this section and the roster below after a dependency
@@ -96,7 +98,7 @@ change.
 
 ### Every crate in `Cargo.lock`
 
-This list is what `Cargo.lock` **resolves**, 284 versions under 262 names, which is more
+This list is what `Cargo.lock` **resolves**, 291 versions under 267 names, which is more
 than the linked counts above: a lock carries every platform's crates (`objc2-*` and
 `coreaudio-rs` for macOS, `ndk` and `jni` for Android, `wasm-bindgen` for the web), the
 build dependencies that fetch, check and unpack the ONNX Runtime (`ureq`, `native-tls`,
@@ -108,9 +110,9 @@ Four of the names below are this repository's own crates and are covered by `LIC
 Grouped by the `license` field each package's own manifest declares, keyed by the names in
 the lock:
 
-**`MIT OR Apache-2.0`** (145)
+**`MIT OR Apache-2.0`** (143)
 
-> `android_system_properties`, `anstyle`, `base64`, `bitflags`, `block-buffer`, `bumpalo`, `cc`, `cfg-if`, `chrono`, `clap`, `clap_builder`, `clap_derive`, `clap_lex`, `core-foundation`, `core-foundation-sys`, `cpufeatures`, `crossbeam-utils`, `crypto-common`, `dasp_sample`, `digest`, `dyn-clone`, `errno`, `figment`, `find-msvc-tools`, `form_urlencoded`, `fs4`, `futures`, `futures-channel`, `futures-core`, `futures-executor`, `futures-io`, `futures-macro`, `futures-sink`, `futures-task`, `futures-util`, `getrandom`, `hashbrown`, `heck`, `http`, `httparse`, `httpdate`, `iana-time-zone`, `iana-time-zone-haiku`, `itoa`, `jni-sys`, `jni-sys-macros`, `js-sys`, `lazy_static`, `libc`, `lock_api`, `log`, `mime`, `native-tls`, `ndarray`, `ndk`, `ndk-context`, `ndk-sys`, `num-complex`, `num-derive`, `num-integer`, `num-traits`, `once_cell`, `openssl-probe`, `ort`, `ort-sys`, `parking_lot`, `parking_lot_core`, `pastey`, `pear`, `pear_codegen`, `percent-encoding`, `pkg-config`, `ppv-lite86`, `proc-macro-crate`, `proc-macro2`, `quote`, `rand`, `rand_chacha`, `rand_core`, `ref-cast`, `ref-cast-impl`, `regex-automata`, `regex-syntax`, `rustls-pki-types`, `rustversion`, `scopeguard`, `security-framework`, `security-framework-sys`, `serde`, `serde_core`, `serde_derive`, `serde_derive_internals`, `serde_json`, `serde_path_to_error`, `serde_spanned`, `sha1`, `shlex`, `signal-hook-registry`, `smallvec`, `socket2`, `syn`, `tempfile`, `thiserror`, `thiserror-impl`, `thread_local`, `toml`, `toml_datetime`, `toml_edit`, `toml_parser`, `toml_write`, `tungstenite`, `typenum`, `uncased`, `ureq`, `ureq-proto`, `utf-8`, `utf8-zero`, `wasm-bindgen`, `wasm-bindgen-futures`, `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `web-sys`, `windows`, `windows-collections`, `windows-core`, `windows-future`, `windows-implement`, `windows-interface`, `windows-link`, `windows-numerics`, `windows-result`, `windows-strings`, `windows-sys`, `windows-targets`, `windows-threading`, `windows_aarch64_gnullvm`, `windows_aarch64_msvc`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnu`, `windows_x86_64_gnullvm`, `windows_x86_64_msvc`, `yansi`
+> `anstyle`, `base64`, `bitflags`, `block-buffer`, `bumpalo`, `cc`, `cfg-if`, `chrono`, `clap`, `clap_builder`, `clap_derive`, `clap_lex`, `core-foundation`, `core-foundation-sys`, `cpufeatures`, `crossbeam-utils`, `crypto-common`, `dasp_sample`, `digest`, `dyn-clone`, `errno`, `figment`, `find-msvc-tools`, `form_urlencoded`, `fs4`, `futures`, `futures-channel`, `futures-core`, `futures-executor`, `futures-io`, `futures-macro`, `futures-sink`, `futures-task`, `futures-util`, `getrandom`, `hashbrown`, `heck`, `http`, `httparse`, `httpdate`, `hybrid-array`, `itoa`, `jni-sys`, `jni-sys-macros`, `js-sys`, `lazy_static`, `libc`, `lock_api`, `log`, `mime`, `native-tls`, `ndarray`, `ndk`, `ndk-context`, `ndk-sys`, `num-complex`, `num-derive`, `num-integer`, `num-traits`, `once_cell`, `openssl-probe`, `ort`, `ort-sys`, `parking_lot`, `parking_lot_core`, `pastey`, `pear`, `pear_codegen`, `percent-encoding`, `pkg-config`, `ppv-lite86`, `proc-macro-crate`, `proc-macro2`, `quote`, `rand`, `rand_chacha`, `rand_core`, `ref-cast`, `ref-cast-impl`, `regex-automata`, `regex-syntax`, `rustls-pki-types`, `rustversion`, `scopeguard`, `security-framework`, `security-framework-sys`, `serde`, `serde_core`, `serde_derive`, `serde_derive_internals`, `serde_json`, `serde_path_to_error`, `serde_spanned`, `sha1`, `sha2`, `shlex`, `signal-hook-registry`, `smallvec`, `socket2`, `syn`, `tempfile`, `thiserror`, `thiserror-impl`, `thread_local`, `toml`, `toml_datetime`, `toml_edit`, `toml_parser`, `toml_write`, `tungstenite`, `typenum`, `uncased`, `ureq`, `ureq-proto`, `utf8-zero`, `wasm-bindgen`, `wasm-bindgen-futures`, `wasm-bindgen-macro`, `wasm-bindgen-macro-support`, `wasm-bindgen-shared`, `web-sys`, `windows`, `windows-collections`, `windows-core`, `windows-future`, `windows-implement`, `windows-interface`, `windows-link`, `windows-numerics`, `windows-result`, `windows-strings`, `windows-sys`, `windows-targets`, `windows-threading`, `windows_aarch64_gnullvm`, `windows_aarch64_msvc`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnu`, `windows_x86_64_gnullvm`, `windows_x86_64_msvc`, `yansi`
 
 **`MIT`** (48)
 
@@ -120,17 +122,21 @@ the lock:
 
 > `coreaudio-rs`, `foreign-types`, `foreign-types-shared`, `ident_case`, `jni`, `matrixmultiply`, `openssl-macros`, `proc-macro2-diagnostics`, `rawpointer`, `ringbuf`, `serde_urlencoded`, `socks`, `vcpkg`, `version_check`, `winapi`, `winapi-i686-pc-windows-gnu`, `winapi-x86_64-pc-windows-gnu`
 
-**`Apache-2.0 OR MIT`** (13)
+**`Apache-2.0 OR MIT`** (14)
 
-> `atomic-waker`, `autocfg`, `base64ct`, `der`, `equivalent`, `fastrand`, `indexmap`, `pem-rfc7468`, `pin-project-lite`, `portable-atomic`, `portable-atomic-util`, `uuid`, `zeroize`
+> `atomic-waker`, `autocfg`, `base64ct`, `const-oid`, `der`, `equivalent`, `fastrand`, `indexmap`, `pem-rfc7468`, `pin-project-lite`, `portable-atomic`, `portable-atomic-util`, `uuid`, `zeroize`
 
-**`Zlib OR Apache-2.0 OR MIT`** (7)
+**`Zlib OR Apache-2.0 OR MIT`** (8)
 
-> `bytemuck`, `dispatch2`, `objc2-audio-toolbox`, `objc2-avf-audio`, `objc2-core-audio`, `objc2-core-audio-types`, `objc2-core-foundation`
+> `bytemuck`, `dispatch2`, `objc2-audio-toolbox`, `objc2-avf-audio`, `objc2-core-audio`, `objc2-core-audio-types`, `objc2-core-foundation`, `tinyvec`
 
-**`Apache-2.0`** (6)
+**`Apache-2.0`** (7)
 
-> `cpal`, `lzma-rust2`, `openssl`, `rmcp`, `rmcp-macros`, `sync_wrapper`
+> `cpal`, `lzma-rust2`, `openssl`, `rmcp`, `rmcp-macros`, `sync_wrapper`, `unicode-general-category`
+
+**`Unlicense OR MIT`** (7)
+
+> `aho-corasick`, `byteorder`, `jiff`, `jiff-core`, `jiff-static`, `memchr`, `winapi-util`
 
 **`Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT`** (5)
 
@@ -140,9 +146,9 @@ the lock:
 
 > `alsa`, `atomic`, `cesu8`, `inlinable_string`
 
-**`Unlicense OR MIT`** (4)
+**`(MIT OR Apache-2.0) AND Unicode-3.0`** (2)
 
-> `aho-corasick`, `byteorder`, `memchr`, `winapi-util`
+> `unicode-ident`, `unicode-normalization`
 
 **`BSD-2-Clause OR Apache-2.0 OR MIT`** (2)
 
@@ -155,10 +161,6 @@ the lock:
 **`Unlicense/MIT`** (2)
 
 > `same-file`, `walkdir`
-
-**`(MIT OR Apache-2.0) AND Unicode-3.0`** (1)
-
-> `unicode-ident`
 
 **`Apache-2.0 OR BSL-1.0`** (1)
 

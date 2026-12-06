@@ -30,7 +30,7 @@ serde_json = "1"
 tracing = "0.1"
 
 # PCM travels base64-encoded inside the JSON worker protocol.
-base64 = "0.22"
+base64 = "0.23"
 
 # ── `host` feature: what a process owning an STT worker needs ───────────────
 # Optional, so a library consumer with its own configuration and worker lifetime links
@@ -45,9 +45,8 @@ axum = { version = "0.8", features = ["ws"], optional = true }
 futures-util = { version = "0.3", optional = true }
 
 # ── `client` feature: talking to the server instead of being one ────────────
-# Same major as `audio_core`'s client, so the two clients share one copy; axum's `ws`
-# brings its own.
-tokio-tungstenite = { version = "0.26", optional = true }
+# Same version as `audio_core`'s client and axum's `ws`, so the lock holds one copy.
+tokio-tungstenite = { version = "0.29", optional = true }
 
 # ── `mcp` feature only ───────────────────────────────────────────────────────
 # `schemars` 1.x is what rmcp 3.x derives tool parameter schemas with.
