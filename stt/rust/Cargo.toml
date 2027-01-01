@@ -35,7 +35,7 @@ base64 = "0.23"
 # ── `host` feature: what a process owning an STT worker needs ───────────────
 # Optional, so a library consumer with its own configuration and worker lifetime links
 # none of it.
-figment = { version = "0.10", features = ["toml", "env"], optional = true }
+figment = { version = "0.11", features = ["toml", "env"], optional = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
 
 # ── `server` feature only ────────────────────────────────────────────────────
